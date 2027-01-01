@@ -38,6 +38,8 @@ add_template_plugin(VSX-7
     source/processor.h
     shell/persistence.cpp
     shell/persistence.h
+    shell/system_scale.cpp
+    shell/system_scale.h
     ${VSX7_UI_SOURCES})
 
 # What add_template_plugin() sets differently from SPEC §9.3: VSX-7 transmits SysEx, its editor plays
@@ -84,6 +86,7 @@ if(TEMPLATE_BUILD_TESTS)
   template_add_plugin_tests(VSX-7 SOURCES
     tests/persistence_tests.cpp
     tests/plugin_tests.cpp
+    tests/system_scale_tests.cpp
     tests/ui_tests.cpp)
   unset(CMAKE_CROSSCOMPILING_EMULATOR)
   target_compile_definitions(VSX-7Tests PRIVATE VSX7_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
