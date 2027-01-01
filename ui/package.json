@@ -1,8 +1,8 @@
 {
   "name": "vsx7-ui",
   "private": true,
-  "version": "0.1.0",
-  "description": "VSX-7 user interface (Svelte 5 + TypeScript), one bundle for every build",
+  "version": "0.2.0",
+  "description": "VSX-7 user interface of the web page (Svelte 5 + TypeScript)",
   "type": "module",
   "scripts": {
     "dev": "vite",

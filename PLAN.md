@@ -65,3 +65,4 @@ IDs in brackets are the spec items the slice satisfies.
 Replaces these parts of S0 and S6: the JUCE submodule, vendored Catch2, `VSX7_BUILD_TESTS`, `plugin/`, the web view.
 - [x] Build on AudioPluginsCore through AudioPluginsTemplate: presets, pinned dependencies, warnings as errors, `plugins/VSX-7`, LV2 on Linux, pluginval strictness 10 [D-PL21, AC-PL1].
 - [x] The interface as JUCE components, `plugins/VSX-7/source/ui` [D-PL8, D-PL22]; interface tests named after the §13 criteria; check that no desktop binary links a browser engine.
+- [x] Version 0.2.0, the first release under the name VSX-7; documents brought up to date, upgrade notes for VDX 0.1.0 in README.md [D-PL16, D-PL17].

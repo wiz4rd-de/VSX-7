@@ -7,8 +7,9 @@ shows every parameter at once. One C++17 engine (`vsx7_core`) runs in three
 builds: a standalone app, a VST3/AU/LV2 plugin and a locally hosted web page. The
 desktop builds draw their interface with JUCE and need no web view; the web page
 is written in Svelte. The repository is built on
-[AudioPluginsTemplate](https://github.com/wiz4rd-de/AudioPluginsTemplate). SPEC.md is the product specification; DECISIONS.md records the choices
-made where it left room.
+[AudioPluginsTemplate](https://github.com/wiz4rd-de/AudioPluginsTemplate). SPEC.md
+is the product specification; DECISIONS.md records the choices made where it left
+room.
 
 ## Install a release
 
@@ -32,6 +33,20 @@ system warns the first time.
 
 `SHA256SUMS` lists the checksums. Every package carries `NOTICES.txt` with the
 licences of VSX-7 and of the third-party code built into it.
+
+### Coming from VDX 0.1.0
+
+VSX-7 was called VDX in the 0.1.0 pre-release. The plugin identity and the state
+format changed with the name (DECISIONS.md D-PL16):
+
+- **Before updating:** export the banks and voices you want to keep as `.syx`
+  files from the VDX bank manager, and load them into VSX-7 afterwards. VSX-7
+  does not read VDX's saved state.
+- DAW projects that use VDX do not find VSX-7 in its place. Add VSX-7 as a new
+  plugin.
+- The installers do not remove VDX. Uninstall it first. This matters most on
+  Windows, where the VSX-7 installer otherwise reuses VDX's folder and uninstall
+  entry and leaves the VDX files behind.
 
 ## Requirements
 
@@ -123,7 +138,8 @@ banks/           default bank sources (JSON) and banks/vsx7-default.syx
 tools/           table generator, default-bank generator, licence check, benchmark, AC coverage, packaging
 cmake/, docker/, scripts/, CMakePresets.json
                  from AudioPluginsTemplate, kept up to date by its sync workflow
-docs/            LICENSES.md, STATE.md (state blob layout), PROTOCOL.md
+docs/            LICENSES.md, STATE.md (state blob layout), PROTOCOL.md; from the template:
+                 ADDING_A_PLUGIN.md, FIXED_DECISIONS.md, REALTIME_RULES.md (German)
 ```
 
 `tools/fetch_banks.sh` downloads community banks into the git-ignored
@@ -133,7 +149,9 @@ lists every acceptance criterion and the tests that cover it.
 ## Making a release
 
 1. Set the new version in `CMakeLists.txt` (`project(VSX7 VERSION …)`) and
-   `plugins/VSX-7/CMakeLists.txt` (`VERSION`), and merge that to `main` through a PR.
+   `plugins/VSX-7/CMakeLists.txt` (`VERSION`), which the workflow checks, and in
+   `ui/package.json`, `ui/package-lock.json` and SPEC.md §9.3. Merge that to `main`
+   through a PR.
 2. Run the Release workflow on `main`: Actions → Release → Run workflow, or
    `gh workflow run release.yml -f version=X.Y.Z` (add `-f prerelease=false`
    for a full release).

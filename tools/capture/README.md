@@ -14,5 +14,5 @@ ranges).
    both and compare slope, frequency and modulation period.
 5. Where the hardware differs, adjust the table in `core/fm/dx7tables.h` (or the
    generator `tools/gen_tables.py` for the kernel tables), regenerate the
-   goldens (`VSX7_UPDATE_GOLDENS=1 ./build/tests/vsx7_tests "AC-E1.4*"`) in the same
+   goldens (`VSX7_UPDATE_GOLDENS=1 ./build/dev/tests/vsx7_tests "AC-E1.4*"`) in the same
    commit, and record the change in DECISIONS.md.

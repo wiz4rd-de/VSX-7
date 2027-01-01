@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(VSX7 VERSION 0.1.0 DESCRIPTION "VSX-7, a 6-operator FM synthesizer" LANGUAGES C CXX)
+project(VSX7 VERSION 0.2.0 DESCRIPTION "VSX-7, a 6-operator FM synthesizer" LANGUAGES C CXX)
 
 # =================================================================================================
 # Vendor settings (AudioPluginsTemplate). Hosts store these values in projects and presets: after

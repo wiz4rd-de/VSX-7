@@ -1,4 +1,4 @@
-// VSX-7 UI build (SPEC §9.4: Svelte 5 + TypeScript, one bundle for every build).
+// VSX-7 UI build (SPEC §9.4: Svelte 5 + TypeScript, web page only).
 // Dev and preview both serve on http://localhost:5173 with cross-origin
 // isolation headers (SPEC §15.2) so the WASM core can use shared memory.
 import { defineConfig } from 'vitest/config';

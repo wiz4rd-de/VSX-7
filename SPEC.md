@@ -12,10 +12,10 @@ VSX-7 is a 6-operator FM synthesizer that reproduces the sound and the original 
 
 VSX-7 runs in three builds:
 - a standalone desktop app;
-- a VST3/AU instrument plugin in a DAW;
+- a VST3/AU/LV2 instrument plugin in a DAW;
 - a locally hosted web page.
 
-All three share one sound engine and one UI.
+All three share one sound engine and one UI design. The desktop builds draw it with JUCE components, the web page with Svelte (D-PL8, D-PL22).
 
 The core loop is: pick a voice → play it (MIDI keyboard, computer keyboard or DAW) → edit parameters on the front panel or in the programmer → store the voice into a bank slot → load and save banks as `.syx` files.
 
@@ -1131,17 +1131,19 @@ Front-panel legends and button numbers are exempt, as a hardware replica, and ke
 | Source | Licence | Rule |
 | --- | --- | --- |
 | JUCE 9.x | Starter EULA | Fetched by AudioPluginsCore at a pinned version, unmodified |
+| AudioPluginsCore | MIT | Fetched at a pinned version; build functions and test entry point |
 | VST3 SDK | MIT | Via JUCE |
+| LV2 | ISC | Via JUCE (Linux) |
 | Dexed `source/msfa/*` except `tuning.cc/.h` | Apache-2.0 | Copy into `core/fm/third_party/msfa/`; keep headers; add a NOTICE file |
 | Dexed `source/msfa/tuning.cc/.h` | No licence header | Do not copy. Replace with a standard-tuning stub (`midinote → logfreq`, as in Google's original MSFA `dx7note.cc`) |
 | Dexed `source/engine/*`, GUI, `PluginProcessor`, `PluginData` | GPL-3.0 | Never copy. Fetched and built only by the optional oracle job into git-ignored `tools/oracle/build/` |
 | hexter | GPL-2.0+ | Read-only reference for measured numbers; never copy code |
 | ajxs DX7 v1.8 ROM disassembly | No licence; Yamaha firmware | Reference for behaviour and the short UI strings only; never copy code |
 | r8brain-free-src | MIT | Resampler |
-| Svelte | MIT | Shipped in the UI bundle |
-| Vite, Vitest, Playwright, Catch2, Pamplejuce | MIT / Apache-2.0 / BSL-1.0 | Build and test only |
-| Barlow Condensed, Oswald | SIL OFL 1.1 | Bundled as woff2 |
-| pluginval | GPL-3.0 | Downloaded by CI as a separate tool; never in the repo, never linked |
+| Svelte | MIT | Shipped in the web page |
+| Vite, Vitest, Playwright, Catch2 | MIT / Apache-2.0 / BSL-1.0 | Build and test only |
+| Barlow Condensed, Oswald | SIL OFL 1.1 | Bundled as woff2 (web) and TrueType (desktop) |
+| pluginval | GPL-3.0 | Downloaded by the build as a separate tool; never in the repo, never linked |
 
 **R-L3 Licence check (CI).** The build fails if any git-tracked file contains "GNU General Public License" or "GNU Affero". These are excluded from the check:
 - `tools/oracle/`;
@@ -1149,7 +1151,9 @@ Front-panel legends and button numbers are exempt, as a hardware replica, and ke
 
 **R-L4 `docs/LICENSES.md`** lists every shipped component with its licence:
 - JUCE (Starter);
+- AudioPluginsCore (MIT);
 - VST3 SDK (MIT);
+- LV2 (ISC);
 - MSFA (Apache-2.0, with NOTICE);
 - r8brain (MIT);
 - Svelte (MIT);
@@ -1224,7 +1228,7 @@ Set through `add_template_plugin()` of AudioPluginsCore and the vendor settings 
 juce_add_plugin(VSX-7
     PRODUCT_NAME              "VSX-7"
     PLUGIN_NAME               "VSX-7"
-    VERSION                   0.1.0
+    VERSION                   0.2.0
     COMPANY_NAME              "Marco Funk"
     COMPANY_COPYRIGHT         "© 2026 Marco Funk"
     BUNDLE_ID                 io.github.wiz4rd-de.VSX-7
@@ -1328,7 +1332,7 @@ None. VSX-7 uses no APIs, accounts or keys. These local platform services have d
 
 **Lit buttons.** A lit button uses `--dx-green-lit`. A lit STORE uses `--salmon` with a 2 px `--legend` inner ring.
 
-**Fonts.** Bundled woff2:
+**Fonts.** Bundled, as woff2 in the web page and TrueType in the desktop builds:
 - **Barlow Condensed** 500/600 for legends and numbers, with `font-variant-numeric: tabular-nums`;
 - **Oswald** 500 for the wordmark.
 
@@ -1544,7 +1548,7 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
   4. plugin (pluginval);
   5. UI (Playwright);
   6. web and performance.
-- **Build system details.** Pamplejuce or your own CMake; CI structure.
+- **Build system details.** CMake and CI structure (chosen: AudioPluginsTemplate, D-PL21).
 - **Visual details not fixed in §5 and §11:**
   - exact spacing inside blocks;
   - algorithm-diagram node layout (derived from `FmAlgorithm` by a consistent rule);
@@ -1611,4 +1615,4 @@ The README documents:
   - hexter tables (github.com/smbolton/hexter).
   - ajxs DX7 v1.8 ROM disassembly (github.com/ajxs/yamaha_dx7_rom_disassembly): the source of the button map, LCD strings, operator-mask bit order, naming character map, and transpose/break-point note display.
 - **Formats and input:** DX7 SysEx format (Macpherson 1993); chipple.net DX7 function-mode page; DX7s MIDI implementation chart; MDN `KeyboardEvent.code`.
-- **Toolchain and licences:** JUCE 9 EULA; JUCE CMake API; VST3 SDK (MIT); Pamplejuce; pluginval; Emscripten Wasm Audio Worklets; r8brain-free-src.
+- **Toolchain and licences:** JUCE 9 EULA; JUCE CMake API; VST3 SDK (MIT); AudioPluginsTemplate and AudioPluginsCore (github.com/wiz4rd-de); pluginval; Emscripten Wasm Audio Worklets; r8brain-free-src.

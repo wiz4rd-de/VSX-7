@@ -51,7 +51,6 @@ the JUCE modules VSX-7 links. Release packages carry their licence texts in
 | axe-core (via @axe-core/playwright) | MPL-2.0 | Accessibility test (AC-U5.1) |
 | Catch2 v3.16.1 | BSL-1.0 | Native and WASM test runner (fetched into `.cache/deps/`, tests only) |
 | pluginval | GPL-3.0 | Downloaded by the build into `.cache/deps/` as a separate executable; never in the repository, never linked |
-| Dexed (oracle job only) | GPL-3.0 | Optional `tools/oracle` report; fetched and built into the git-ignored `tools/oracle/build/`, never linked or shipped |
 
 ## Reference material (no code copied)
 

@@ -26,7 +26,7 @@ set(VSX7_UI_SOURCES
 
 add_template_plugin(VSX-7
   PRODUCT_NAME "VSX-7"
-  VERSION      0.1.0
+  VERSION      0.2.0
   PLUGIN_CODE  Vsxf
   TYPE         instrument
   SOURCES
