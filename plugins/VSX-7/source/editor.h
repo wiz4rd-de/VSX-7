@@ -25,6 +25,7 @@ class Vsx7Editor final : public juce::AudioProcessorEditor {
 
   void paint(juce::Graphics&) override;
   void resized() override;
+  void parentHierarchyChanged() override;
 
   // Message thread: a JSON array of UI events.
   void sendEvents(const std::string& jsonArray);

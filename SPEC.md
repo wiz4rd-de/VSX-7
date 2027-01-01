@@ -257,7 +257,7 @@ That is 151 voice host parameters, 22 function host parameters and master tune: 
 - The layout is scaled uniformly to fit the window, keeping the 1.28:1 aspect ratio and letterboxing the remainder in `--body`. The scale is clamped to 50–200 %.
 - The layout never reflows.
 - Zoom setting:
-  - **Plugin and standalone:** the zoom sets the window size (zoom × 1280 × 1000). Resizing the window afterwards sets the scale directly, with a fixed-aspect constrainer, minimum 640 × 500 and maximum 2560 × 2000.
+  - **Plugin and standalone:** the zoom sets the window size (zoom × 1280 × 1000). Resizing the window afterwards sets the scale directly, with a fixed-aspect constrainer, minimum 640 × 500 and maximum 2560 × 2000. These are logical pixels: the display scale of the desktop multiplies them, including fractional scales (on Linux D-PL23).
   - **Web:** the zoom caps the scale; the page fits the viewport up to that cap.
 - First open: the plugin window opens at 100 % if that fits the screen, otherwise at the largest 10 % step that fits. The standalone window does the same. The web page fits the viewport.
 

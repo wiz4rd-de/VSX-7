@@ -15,6 +15,7 @@
 
 #include "editor.h"
 #include "processor.h"
+#include "system_scale.h"
 
 namespace vsx7::plugin {
 
@@ -98,6 +99,7 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
       hooks.audioRunning = [this] { return holder_ && holder_->deviceManager.getCurrentAudioDevice() != nullptr; };
       p->setShellHooks(std::move(hooks));
     }
+    scaler_ = std::make_unique<shell::DesktopScaler>();  // before the window takes its size from the screen
     window_ = std::make_unique<StandaloneWindow>(*holder_->processor);
   }
 
@@ -106,6 +108,7 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
       holder_->deviceManager.removeChangeListener(this);
       if (auto* p = processor()) p->saveStandaloneStateNow();  // F-15: once more on quit
     }
+    scaler_ = nullptr;
     window_ = nullptr;  // deletes the editor before the processor
     holder_ = nullptr;  // saves the device setup
     properties_.saveIfNeeded();
@@ -128,6 +131,7 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
 
   juce::ApplicationProperties properties_;
   std::unique_ptr<juce::StandalonePluginHolder> holder_;
+  std::unique_ptr<shell::DesktopScaler> scaler_;
   std::unique_ptr<StandaloneWindow> window_;
 };
 

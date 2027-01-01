@@ -1,6 +1,7 @@
 #include "editor.h"
 
 #include "processor.h"
+#include "system_scale.h"
 
 namespace vsx7::plugin {
 
@@ -49,6 +50,11 @@ void Vsx7Editor::resized() {
   root_.context().scale = scale;
   root_.setTransform(juce::AffineTransform::scale(scale).translated((float(getWidth()) - scale * float(kBaseWidth)) / 2.f,
                                                                     (float(getHeight()) - scale * float(kBaseHeight)) / 2.f));
+}
+
+void Vsx7Editor::parentHierarchyChanged() {
+  // The editor has reached the host's window. The standalone scales all of its windows instead.
+  if (processor_.wrapperType != juce::AudioProcessor::wrapperType_Standalone) shell::scalePluginWindow(*this);
 }
 
 void Vsx7Editor::sendEvents(const std::string& jsonArray) {
