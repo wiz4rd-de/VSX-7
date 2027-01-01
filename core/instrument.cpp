@@ -7,8 +7,9 @@
 // contains it. Block b is rendered in the render() call during which its end
 // passes, so the block containing an event is never rendered before the event
 // arrives; the result is independent of the host block size (AC-E15.3). The
-// output FIFO is pre-filled with latencySamples() zeros: one block of
-// buffering plus the resampler's look-ahead (AC-E1.1).
+// output FIFO is pre-filled with zeros: one block of buffering plus the
+// resampler's look-ahead. latencySamples() is that plus the output clip's
+// delay (AC-E1.1).
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -20,6 +21,7 @@
 #include "CDSPResampler.h"
 #include "core.h"
 #include "util/midi_parser.h"
+#include "util/soft_corner_clip.h"
 #include "util/spsc.h"
 #include "vsx7/vsx7.h"
 
@@ -105,6 +107,8 @@ struct Instrument::Impl final : EventSink, MidiOutSink {
     core.prepare(engineRate);
     fifoRead = fifoWrite = 0;
     for (int i = 0; i < latency; ++i) fifo[(fifoWrite++) & (kFifo - 1)] = 0.f;
+    clip.reset();
+    latency += util::SoftCornerClip::kDelay;
     hostTime = 0;
     blockIndex = 0;
     pendHead = pendTail = 0;
@@ -216,9 +220,7 @@ struct Instrument::Impl final : EventSink, MidiOutSink {
         float y = 0.f;
         if (fifoRead != fifoWrite) y = fifo[(fifoRead++) & (kFifo - 1)];
         else ++underruns;
-        y *= gain;
-        y = y > 1.f ? 1.f : (y < -1.f ? -1.f : y);  // R-E10 hard clip
-        L[done + i] = y;
+        L[done + i] = clip.process(y * gain);  // R-E10 hard clip
       }
       if (R != nullptr && R != L) std::memcpy(R + done, L + done, sizeof(float) * size_t(chunk));
       hostTime = end;
@@ -254,6 +256,7 @@ struct Instrument::Impl final : EventSink, MidiOutSink {
   std::vector<float> fifo = std::vector<float>(kFifo, 0.f);
   uint64_t fifoRead = 0, fifoWrite = 0;
   uint64_t underruns = 0;
+  util::SoftCornerClip clip;
 
   int64_t hostTime = 0;
   int64_t blockIndex = 0;

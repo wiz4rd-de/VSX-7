@@ -10,6 +10,7 @@
 #include "core.h"
 #include "engine_harness.h"
 #include "rt_hooks.h"
+#include "util/soft_corner_clip.h"
 #include "vsx7/vsx7.h"
 
 using namespace vsx7;
@@ -143,6 +144,64 @@ TEST_CASE("AC-E10.1 output is clipped to 1.0, volume 0 is silent, volume 64 is (
   CHECK(rmsAtVolume(0) == 0.0);
   const double ratioDb = db(rmsAtVolume(64) / rmsAtVolume(127));
   CHECK(std::fabs(ratioDb - db((64.0 / 127.0) * (64.0 / 127.0))) <= 0.01);
+}
+
+TEST_CASE("AC-E10.2 clipping aliases at least 20 dB less than a plain hard clip", "[tier1][instrument][alias]") {
+  // 16 unison voices: every legitimate partial is a multiple of the note frequency.
+  auto render = [](int note, int vol, int block) {
+    Instrument inst(48000.0, 512);
+    Command c;
+    c.type = CmdType::SetSetting;
+    c.src = Source::Programmer;
+    c.a = int(SettingId::Engine);
+    c.b = 1;
+    inst.post(c);
+    cc(inst, 7, vol);
+    for (int i = 0; i < 16; ++i) noteOn(inst, note, 100);
+    return renderInst(inst, 4096 + 32768, block);
+  };
+  auto aliasDb = [](const std::vector<float>& x, double f0) {
+    const size_t n = 32768;
+    const auto mag = spectrum(x.data() + 4096, n);
+    const double bin = 48000.0 / double(n);
+    double total = 0, off = 0;
+    for (size_t i = size_t(20.0 / bin); double(i) * bin < 16000.0; ++i) {
+      const double f = double(i) * bin, e = mag[i] * mag[i];
+      total += e;
+      if (std::fabs(f - std::round(f / f0) * f0) > 30.0) off += e;
+    }
+    return 10.0 * std::log10(off / total);
+  };
+  for (int note : {72, 84, 96}) {
+    const double f0 = 440.0 * std::pow(2.0, (note - 69) / 12.0);
+    const auto out = render(note, 127, 512);
+    // the same signal without clipping, scaled back up and clipped plainly
+    auto hard = render(note, 32, 512);
+    REQUIRE(peakAbs(hard.data(), hard.size()) < 1.0);
+    const float up = (127.f / 32.f) * (127.f / 32.f);
+    for (float& v : hard) v = std::min(1.f, std::max(-1.f, v * up));
+    REQUIRE(peakAbs(hard.data(), hard.size()) == 1.0);
+    const double a = aliasDb(out, f0), h = aliasDb(hard, f0);
+    INFO("note " << note << " band-limited " << a << " dB, hard clip " << h << " dB");
+    CHECK(a <= h - 20.0);
+    CHECK(peakAbs(out.data(), out.size()) <= 1.0);
+    for (int block : {1, 7, 513}) CHECK(render(note, 127, block) == out);
+  }
+}
+
+TEST_CASE("AC-E10.2 the output clip passes signals within 1.0 bit-exactly and bounds any input", "[tier1][instrument]") {
+  constexpr int kDelay = util::SoftCornerClip::kDelay;
+  Rng rng(7);
+  for (float scale : {1.f, 20.f}) {
+    util::SoftCornerClip clip;
+    std::vector<float> in(20000), out(in.size());
+    for (size_t i = 0; i < in.size(); ++i) {
+      in[i] = scale * float(rng.range(-100000, 100000)) / 100000.f;
+      out[i] = clip.process(in[i]);
+    }
+    if (scale == 1.f) CHECK(std::equal(in.begin(), in.end() - kDelay, out.begin() + kDelay));
+    CHECK(peakAbs(out.data(), out.size()) <= 1.0);
+  }
 }
 
 #if !defined(__EMSCRIPTEN__)

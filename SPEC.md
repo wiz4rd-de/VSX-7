@@ -708,7 +708,7 @@ The sound-engine rules are product behaviour: they define what VSX-7 sounds like
 - The internal rate is **49,096 Hz**. The block size is N = 64 samples.
 - LFO, pitch EG, portamento and controller smoothing update once per block. Envelopes update per sample (R-E4).
 - **Resampling.** Output is resampled to the host rate with r8brain-free-src (24-bit preset), mono, then copied to both channels. A mono output bus is accepted and gets the same signal.
-- **Latency.** `latencySamples()` reports the resampler delay plus internal block buffering at the host rate. The plugin reports it to the host with `setLatencySamples`.
+- **Latency.** `latencySamples()` reports the resampler delay plus internal block buffering and the output clip's delay at the host rate. The plugin reports it to the host with `setLatencySamples`.
 - **Render at host rate.** With this setting on, there is no resampler. Per-sample EG tick periods and hold counts are scaled by hostRate / 49,096 using a fractional accumulator. The DAC filter coefficients are computed for the host rate. LFO and pitch-EG tables scale as in MSFA.
 - **Web.**
   - Request `new AudioContext({ sampleRate: 49096 })`. If that throws, or the context reports another rate, use a default-rate context plus the resampler.
@@ -806,7 +806,7 @@ q   = sign(s) × ((m >> e) << e)                          // sign + 11-bit manti
 - Output: `float = sum / 2^16`. One voice at L = 3840 gives ≈ −12 dBFS.
 - Without the DAC stage, use `voiceSumQ24 / 2^27`, which gives the same loudness, without the 15-bit clamp.
 
-**R-E10 Output stage.** Multiply by the master volume gain (§4.3), then hard-clip to ±1.0. This applies in every build.
+**R-E10 Output stage.** Multiply by the master volume gain (§4.3), then hard-clip to ±1.0 with band-limited corners, so clipping does not alias audibly. Samples not next to a clip corner are unchanged. This applies in every build.
 
 **R-E11 Voices.**
 - **16 voices.** Allocation scores each voice: +4 idle, +2 released (key up, including voices held only by sustain), +1 same note. The highest score wins. Ties go to the voice with the earliest note-on.
@@ -1176,7 +1176,7 @@ It lists the build and test tools separately.
 | Very long or non-ASCII file names | Cartridge name: the first 64 characters of the file stem, shown with an ellipsis after 18 (§5.2). Export names are sanitised (F-12). |
 | Long MIDI device names | One line, ellipsis in the middle, full name in a tooltip. |
 | Velocity 127 with high KVS | The target level is clamped at 4095. In DAC mode a loud voice clips at the 15-bit stage (R-E9); that is intended. |
-| 16 loud voices | The sum can exceed 1.0; the output hard-clips at ±1.0 (R-E10). |
+| 16 loud voices | The sum can exceed 1.0; the output hard-clips at ±1.0 with band-limited corners (R-E10). |
 | Note + transpose outside 0–127 | Folded by octaves (R-E6). |
 | Same note from MIDI and the computer keyboard | Two voices; each note-off releases the oldest (R-E11). |
 | Several sources for one controller | The last received value wins. While the user drags an on-screen wheel, incoming MIDI for that wheel is ignored until release. |
@@ -1394,6 +1394,7 @@ Every criterion is an automated test whose name contains its AC ID. Unless a cri
 | AC-E9.1 | Values ±0, ±2047, ±2048, ±4095, ±8191, ±16383, ±40000 | Quantised | Exactly as R-E9 |
 | AC-E1.5 (T1-12) | Test voice in Modern mode with OP1 coarse 31, note 84 (f = 31 × 1046.50 Hz = 32,441.6 Hz) | The internal-rate spectrum is taken | The strongest peak lies at 49,096 − f = 16,654.4 Hz ± 0.2 % (the aliased image; no oversampling) |
 | AC-E10.1 | 16 voices, OL 99, velocity 127, KVS 7 | Rendered | \|output\| ≤ 1.0. Volume 0 → silence. Volume 64 → gain (64/127)² ± 0.01 dB. |
+| AC-E10.2 | 16 voices of INIT VOICE in Modern mode on the same note (72, 84, 96), host rate 48 kHz, volume 127 | The non-harmonic energy below 16 kHz is compared with a plain hard clip of the same signal | At least 20 dB lower. A signal that stays within ±1.0 passes bit-exactly, and the output does not depend on the host block size. |
 | AC-E11.1 | 16 held notes | A 17th note | The earliest note-on is stolen. With one of 16 released, that one is stolen. |
 | AC-E11.2 | Note 60 on twice | Note 60 off once | One voice is released (the older); the other keeps sounding |
 | AC-E12.1 | Mono FINGERED | Legato and non-legato notes | Glide only on legato; EGs are not retriggered on legato. FULL TIME: glide on both. Releasing the top note returns to the held note. |
