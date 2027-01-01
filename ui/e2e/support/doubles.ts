@@ -19,7 +19,7 @@ export async function installMidiDouble(page: Page, mode: MidiMode = 'ok'): Prom
     const input = {
       id: 'mock-in',
       name: 'Mock MIDI In',
-      manufacturer: 'VDX tests',
+      manufacturer: 'VSX-7 tests',
       type: 'input',
       state: 'connected',
       connection: 'open',
@@ -30,7 +30,7 @@ export async function installMidiDouble(page: Page, mode: MidiMode = 'ok'): Prom
     const output = {
       id: 'mock-out',
       name: 'Mock MIDI Out',
-      manufacturer: 'VDX tests',
+      manufacturer: 'VSX-7 tests',
       type: 'output',
       state: 'connected',
       connection: 'open',
@@ -103,9 +103,9 @@ export async function midiInject(page: Page, bytes: number[]): Promise<void> {
   await page.evaluate((b) => (window as unknown as { __midiInject(x: number[]): void }).__midiInject(b), bytes);
 }
 
-/** Analyser RMS in dBFS (test builds expose window.__vdxTap). */
+/** Analyser RMS in dBFS (test builds expose window.__vsx7Tap). */
 export async function rmsDb(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { __vdxTap?: { rmsDb(): number } }).__vdxTap?.rmsDb() ?? -999);
+  return page.evaluate(() => (window as unknown as { __vsx7Tap?: { rmsDb(): number } }).__vsx7Tap?.rmsDb() ?? -999);
 }
 
 /** Resolves once the app listens on the mocked MIDI input (after the start gesture). */

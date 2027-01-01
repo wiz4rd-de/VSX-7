@@ -2,9 +2,9 @@
 
 #include <cstring>
 
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
-namespace vdx::sysex {
+namespace vsx7::sysex {
 
 namespace {
 
@@ -158,4 +158,4 @@ void packedName(const uint8_t* packed128, char* out10) {
   for (int k = 0; k < kNameLen; ++k) out10[k] = displayChar(packed128[118 + k]);
 }
 
-}  // namespace vdx::sysex
+}  // namespace vsx7::sysex

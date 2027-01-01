@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace vdx::sysex {
+namespace vsx7::sysex {
 
 namespace {
 
@@ -173,4 +173,4 @@ ScanKind scanFile(const uint8_t* f, size_t len, ScanResult& out) {
   return out.kind;
 }
 
-}  // namespace vdx::sysex
+}  // namespace vsx7::sysex

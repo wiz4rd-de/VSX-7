@@ -1,4 +1,4 @@
-// Test rig for the Tier 2 core tests: drives the public vdx::Instrument API
+// Test rig for the Tier 2 core tests: drives the public vsx7::Instrument API
 // (post -> render -> pollEvent) and tracks the latest LCD/LED/lamps/panel.
 #pragma once
 
@@ -11,16 +11,16 @@
 
 #include "core.h"
 #include "panel/core_impl.h"
-#include "vdx/params.h"
-#include "vdx/vdx.h"
+#include "vsx7/params.h"
+#include "vsx7/vsx7.h"
 
 namespace rig {
 
-using vdx::CmdType;
-using vdx::Command;
-using vdx::Event;
-using vdx::EvType;
-using vdx::Source;
+using vsx7::CmdType;
+using vsx7::Command;
+using vsx7::Event;
+using vsx7::EvType;
+using vsx7::Source;
 
 struct Ev {
   Event e;
@@ -39,14 +39,14 @@ inline Command cmd(CmdType t, Source s = Source::Programmer, int a = 0, int b = 
 
 class Rig {
  public:
-  explicit Rig(double rate = vdx::kInternalRate) : rate_(rate), inst(rate, 512) {
+  explicit Rig(double rate = vsx7::kInternalRate) : rate_(rate), inst(rate, 512) {
     post(cmd(CmdType::RequestSnapshot, Source::Internal));
     render(64);
     log.clear();
   }
 
   double rate_;
-  vdx::Instrument inst;
+  vsx7::Instrument inst;
   std::vector<Ev> log;
   std::string l1 = "", l2 = "";
   int curRow = 0, curCol = 0;
@@ -57,7 +57,7 @@ class Rig {
   float dePos = -1.f;
   std::vector<uint8_t> midiOutBytes;
 
-  vdx::Core::Impl& core() { return inst.core().impl(); }
+  vsx7::Core::Impl& core() { return inst.core().impl(); }
 
   void post(const Command& c) { REQUIRE(inst.post(c)); }
   void postPayload(const Command& c, const uint8_t* d, int n) { REQUIRE(inst.postPayload(c, d, n)); }
@@ -148,7 +148,7 @@ class Rig {
   }
   void hostFn(int n, int v) { fn(Source::Host, n, v); }
   void progFn(int n, int v) { fn(Source::Programmer, n, v); }
-  void global(vdx::Global g, int v, Source s = Source::Programmer) {
+  void global(vsx7::Global g, int v, Source s = Source::Programmer) {
     post(cmd(CmdType::SetGlobal, s, int(g), v));
     render(64);
   }
@@ -167,10 +167,10 @@ class Rig {
   }
 
   // ---- inspection ----
-  const vdx::state::Persist& ps() { return core().ps; }
+  const vsx7::state::Persist& ps() { return core().ps; }
   int raw(int i) { return core().ps.edit.raw[i]; }
   int fnv(int n) { return core().ps.fn[n - 64]; }
-  int globalv(vdx::Global g) { return core().ps.globals[int(g)]; }
+  int globalv(vsx7::Global g) { return core().ps.globals[int(g)]; }
   bool edited() { return core().ps.edited != 0; }
   int count(EvType t) const {
     int n = 0;
@@ -222,6 +222,6 @@ inline std::vector<uint8_t> noteOff(int ch1, int note) { return {uint8_t(0x80 | 
 inline std::vector<uint8_t> cc(int ch1, int n, int v) { return {uint8_t(0xB0 | ((ch1 - 1) & 15)), uint8_t(n), uint8_t(v)}; }
 inline std::vector<uint8_t> pc(int ch1, int p) { return {uint8_t(0xC0 | ((ch1 - 1) & 15)), uint8_t(p)}; }
 
-inline std::string sourceDir() { return VDX_SOURCE_DIR; }
+inline std::string sourceDir() { return VSX7_SOURCE_DIR; }
 
 }  // namespace rig

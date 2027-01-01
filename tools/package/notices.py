@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Writes NOTICES.txt for a VDX binary distribution (D-PL17).
+"""Writes NOTICES.txt for a VSX-7 binary distribution (D-PL17).
 
-The file holds VDX's own licence and the licence text of every third-party
+The file holds VSX-7's own licence and the licence text of every third-party
 component compiled into the plugin and standalone builds: the components in
-docs/LICENSES.md, plus the code that JUCE vendors in the modules VDX links.
+docs/LICENSES.md, plus the code that JUCE vendors in the modules VSX-7 links.
 That JUCE list comes from JUCE's own SPDX inventory (third_party/JUCE/JUCE.spdx.json)
 and the module dependency closure, so it follows JUCE updates by itself; the
 script fails when it cannot find a licence file, rather than ship an
 incomplete notice.
 
     python3 tools/package/notices.py --out NOTICES.txt
-    python3 tools/package/notices.py --install build/plugin/plugin/VDX_artefacts/Release
+    python3 tools/package/notices.py --install build/plugin/plugin/VSX7_artefacts/Release
     python3 tools/package/notices.py --install <dir> --webview2-license <NuGet package>/LICENSE.txt
 
 --install writes NOTICES.txt into each built bundle (app, VST3, AU) or next to
@@ -27,11 +27,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 JUCE = ROOT / "third_party" / "JUCE"
 
-# Vendored JUCE packages inside linked modules that are not compiled into VDX.
+# Vendored JUCE packages inside linked modules that are not compiled into VSX-7.
 NOT_COMPILED = {
     "ASIO SDK": "JUCE_ASIO is off",
     "Oboe": "Android only",
-    "AAX SDK": "VDX builds no AAX",
+    "AAX SDK": "VSX-7 builds no AAX",
     "LV2": "plugin hosting is off",
     "lilv": "plugin hosting is off",
     "serd": "plugin hosting is off",
@@ -56,8 +56,8 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace").strip()
 
 
-def vdx_version() -> str:
-    m = re.search(r"project\(VDX VERSION ([0-9.]+)", (ROOT / "CMakeLists.txt").read_text())
+def vsx7_version() -> str:
+    m = re.search(r"project\(VSX7 VERSION ([0-9.]+)", (ROOT / "CMakeLists.txt").read_text())
     return m.group(1) if m else "unknown"
 
 
@@ -123,16 +123,16 @@ def build(webview2_license) -> str:
     msfa = ROOT / "core" / "fm" / "third_party" / "msfa"
     fonts = ROOT / "ui" / "src" / "fonts"
     parts = [
-        f"VDX {vdx_version()}: licence notices\n\n"
-        "VDX's own code is released under the MIT License (first section).\n"
+        f"VSX-7 {vsx7_version()}: licence notices\n\n"
+        "VSX-7's own code is released under the MIT License (first section).\n"
         "The other sections are the third-party components compiled into this\n"
         "build, each under its own licence, which the MIT License does not cover.\n"
         "docs/LICENSES.md in the source repository lists them by use.\n\n",
-        section("VDX", "MIT", read(ROOT / "LICENSE")),
+        section("VSX-7", "MIT", read(ROOT / "LICENSE")),
         section(
             f"JUCE {juce_version()}",
             "JUCE 9 End User Licence Agreement (Starter)",
-            "VDX uses the JUCE framework under the JUCE 9 End User Licence Agreement,\n"
+            "VSX-7 uses the JUCE framework under the JUCE 9 End User Licence Agreement,\n"
             "https://juce.com/legal/juce-9-licence/. JUCE is not covered by the MIT\n"
             "License above. Code that JUCE vendors follows under its own licences.",
         ),
@@ -157,13 +157,13 @@ def build(webview2_license) -> str:
 
 def install(text: str, artefacts: Path) -> None:
     targets = []
-    for bundle in ("Standalone/VDX.app", "VST3/VDX.vst3", "AU/VDX.component"):
+    for bundle in ("Standalone/VSX-7.app", "VST3/VSX-7.vst3", "AU/VSX-7.component"):
         if (artefacts / bundle).is_dir():
             targets.append(artefacts / bundle / "Contents" / "Resources")
-    if not (artefacts / "Standalone" / "VDX.app").exists() and (artefacts / "Standalone").is_dir():
+    if not (artefacts / "Standalone" / "VSX-7.app").exists() and (artefacts / "Standalone").is_dir():
         targets.append(artefacts / "Standalone")  # Windows/Linux: next to the executable
     if not targets:
-        fail(f"no VDX bundles under {artefacts}")
+        fail(f"no VSX-7 bundles under {artefacts}")
     for t in targets:
         t.mkdir(parents=True, exist_ok=True)
         (t / "NOTICES.txt").write_text(text, encoding="utf-8")
@@ -173,7 +173,7 @@ def install(text: str, artefacts: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, help="write NOTICES.txt to this path")
-    ap.add_argument("--install", type=Path, help="VDX_artefacts/<config> directory to install NOTICES.txt into")
+    ap.add_argument("--install", type=Path, help="VSX7_artefacts/<config> directory to install NOTICES.txt into")
     ap.add_argument("--webview2-license", help="LICENSE.txt of the Microsoft.Web.WebView2 NuGet package (Windows);"
                     " its NOTICE.txt covers the SDK's .NET code generator, not the static loader")
     args = ap.parse_args()

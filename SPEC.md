@@ -1,16 +1,16 @@
-# VDX — Product Spec
+# VSX-7 — Product Spec
 
 Nov 4, 2026 · Marco Funk
 
-This is the single source of truth for building VDX. Sections 1–13 and 15 are decided. §14 lists what is deliberately left to the implementer. Anything this spec does not cover is handled by the rule in KICKOFF.md: choose the simplest behaviour consistent with the overview, glossary and existing rules, record it in `DECISIONS.md`, and continue.
+This is the single source of truth for building VSX-7. Sections 1–13 and 15 are decided. §14 lists what is deliberately left to the implementer. Anything this spec does not cover is handled by the rule in KICKOFF.md: choose the simplest behaviour consistent with the overview, glossary and existing rules, record it in `DECISIONS.md`, and continue.
 
 ---
 
 ## 1. Overview
 
-VDX is a 6-operator FM synthesizer that reproduces the sound and the original front-panel workflow of a first-generation (Mk I) DX7: 32 numbered buttons, a 16×2 LCD, a 2-digit LED, data entry, and SysEx compatibility with DX7 voice and bank files. It also adds a modern "programmer" view that shows every parameter at once.
+VSX-7 is a 6-operator FM synthesizer that reproduces the sound and the original front-panel workflow of a first-generation (Mk I) DX7: 32 numbered buttons, a 16×2 LCD, a 2-digit LED, data entry, and SysEx compatibility with DX7 voice and bank files. It also adds a modern "programmer" view that shows every parameter at once.
 
-VDX runs in three builds:
+VSX-7 runs in three builds:
 - a standalone desktop app;
 - a VST3/AU instrument plugin in a DAW;
 - a locally hosted web page.
@@ -51,7 +51,7 @@ Every term below is used with exactly this meaning in the rest of the spec.
 | **Panel mode** | PLAY, EDIT, EDIT_NAME or FUNCTION (§6.2). |
 | **Dialog** | A pending confirmation or target prompt on the LCD (§6.2). |
 | **Message** | A 2-second LCD notice (§5.3.5). |
-| **Core** | The C++ library `vdx_core` that owns all synth and front-panel state (§9.4). |
+| **Core** | The C++ library `vsx7_core` that owns all synth and front-panel state (§9.4). |
 | **Count** | Envelope level unit: 1/256 octave ≈ 0.0235 dB. |
 | **Mk I mode / Modern mode** | The two engine modes (R-E12). |
 | **Internal rate** | 49,096 Hz, the engine's native sample rate. |
@@ -61,7 +61,7 @@ Every term below is used with exactly this meaning in the rest of the spec.
 
 ## 3. Actors & access
 
-- **One local user.** There are no accounts, no sign-in and no network features. VDX never makes a network request at runtime. The web build loads its files from localhost only.
+- **One local user.** There are no accounts, no sign-in and no network features. VSX-7 never makes a network request at runtime. The web build loads its files from localhost only.
 - **Host (plugin build).** Automates the host parameters (§4.9), saves and restores state per plugin instance, and sends MIDI, including SysEx where the host supports it.
 - **External MIDI devices and librarians.** They send notes, controllers, program changes and SysEx. They receive dumps and parameter changes only when SYS INFO AVAIL is on.
 - **Several instances.** Plugin instances are fully independent. Two standalone processes or two browser tabs each run independently and share the same saved state. The last one to write wins (§8).
@@ -157,7 +157,7 @@ Panel globals are not in SysEx. They are saved in state.
 
 ### 4.5 Banks and buffers
 
-- The internal bank always exists. On first run it holds the VDX default bank (§15.3).
+- The internal bank always exists. On first run it holds the VSX-7 default bank (§15.3).
 - The cartridge is absent or present. When present, it has a name (≤ 64 characters):
   - loaded from a file: the file name without extension;
   - created with "New cartridge": `UNTITLED`.
@@ -220,7 +220,7 @@ State contains:
 
 Panel mode, pages and dialogs are **not** saved. Every start shows the splash and then PLAY (F-1).
 
-The blob begins with the magic `"VDX1"` and a u16 version (1), and ends with a CRC32 (IEEE 802.3) of everything before it. The field layout in between is latitude (§14), but must be documented in `docs/STATE.md`.
+The blob begins with the magic `"VSX7"` and a u16 version (1), and ends with a CRC32 (IEEE 802.3) of everything before it. The field layout in between is latitude (§14), but must be documented in `docs/STATE.md`.
 
 | Case | Behaviour |
 | --- | --- |
@@ -267,7 +267,7 @@ That is 151 voice host parameters, 22 function host parameters and master tune: 
 | --- | --- | --- |
 | Pitch-bend wheel | 20, 70, 34, 150 | Springs back to centre on release, including a release outside the window. Follows incoming MIDI pitch bend when not being dragged. |
 | Mod wheel | 64, 70, 34, 150 | Sends/receives the wheel controller (CC1). Follows incoming CC1 when not being dragged. |
-| Wordmark | 120, 14, 420, 30 | `VDX` (Oswald 500, 28 px, letter-spacing 0.12em) + `6-OPERATOR FM SYNTHESIZER` (Barlow Condensed 600, 13 px) |
+| Wordmark | 120, 14, 420, 30 | `VSX-7` (Oswald 500, 28 px, letter-spacing 0.12em) + `6-OPERATOR FM SYNTHESIZER` (Barlow Condensed 600, 13 px) |
 | Volume slider | 124, 70, 36, 150 | Master volume (§4.3). CC7 moves it. |
 | Data-entry slider | 176, 70, 36, 150 | R-P3 |
 | NO/−1, YES/+1 | 226, 96, 64, 40 and 226, 152, 64, 40 | Green buttons. Legends: `NO`/`OFF`/`−1`/`<` and `YES`/`ON`/`+1`/`>`. |
@@ -372,7 +372,7 @@ L1 is `FUNCTION CONTROL`, except on pages 15/16 and in dialogs and messages.
 | Operation completed | unchanged | ` COMPLETED` |
 | State reset (§4.8) | PLAY L1 | `  STATE RESET   ` |
 | No cartridge | `   NOT READY !  ` | `INSERT CARTRIDGE` |
-| Power-on splash (1.5 s, not 2 s) | `      VDX       ` | ` FM SYNTHESIZER ` |
+| Power-on splash (1.5 s, not 2 s) | `     VSX-7      ` | ` FM SYNTHESIZER ` |
 
 ### 5.4 LED and lamps
 
@@ -460,13 +460,13 @@ Unplugged devices disappear from the lists without an error. Settings changes ap
 
 | State | What is shown |
 | --- | --- |
-| Before the first user gesture | The full UI is shown with the LCD unlit (all cells `--lcd-off`) and the LED blank. A centred card reads "Click or press any key to start VDX". The click or key that dismisses the card is not passed on to any control or to the keyboard. Audio then starts, the splash runs, then PLAY. |
-| Not cross-origin isolated, no AudioWorklet, or WASM failed to load | The UI is replaced by a centred message naming the problem and how to fix it, for example: "VDX needs to be opened from http://localhost:5173 (cross-origin isolation is off)." |
+| Before the first user gesture | The full UI is shown with the LCD unlit (all cells `--lcd-off`) and the LED blank. A centred card reads "Click or press any key to start VSX-7". The click or key that dismisses the card is not passed on to any control or to the keyboard. Audio then starts, the splash runs, then PLAY. |
+| Not cross-origin isolated, no AudioWorklet, or WASM failed to load | The UI is replaced by a centred message naming the problem and how to fix it, for example: "VSX-7 needs to be opened from http://localhost:5173 (cross-origin isolation is off)." |
 | No audio output possible (the context fails to start) | "No audio output available." Everything else stays usable. |
 
 ### 5.10 Plugin and standalone fallback
 
-If the system web view (WebView2 / WebKitGTK) is missing, the editor shows a plain JUCE label: "VDX needs Microsoft Edge WebView2 / WebKitGTK to show its panel." The engine, MIDI, automation and state keep working.
+If the system web view (WebView2 / WebKitGTK) is missing, the editor shows a plain JUCE label: "VSX-7 needs Microsoft Edge WebView2 / WebKitGTK to show its panel." The engine, MIDI, automation and state keep working.
 
 ---
 
@@ -688,19 +688,19 @@ The confirmations are on pages 9 EDIT RECALL, 10 VOICE INIT, 11 CARTRIDGE FORMAT
    - Changes are saved 1 s after the last change, at least every 5 s during continuous changes, and once more on quit.
    - Saving writes a temporary file, then renames it over `state.bin`.
    - `internal.syx` is written at the same time.
-   - If the directory can't be created or written, the status line of the Settings overlay shows "Could not save state: ‹reason›", and VDX keeps running.
+   - If the directory can't be created or written, the status line of the Settings overlay shows "Could not save state: ‹reason›", and VSX-7 keeps running.
 2. **Plugin:** state is saved whenever the host asks.
    - Closing the editor releases computer-keyboard notes, returns the pitch wheel to centre, and leaves the engine running.
 3. **Web:**
    - State is saved with the same timing as the standalone, plus a final save on `visibilitychange` (hidden) and `pagehide`.
-   - Without IndexedDB, VDX keeps running in memory only and shows a one-line banner: "Changes will not be saved in this browser."
+   - Without IndexedDB, VSX-7 keeps running in memory only and shows a one-line banner: "Changes will not be saved in this browser."
 4. **Interrupted actions.** An action interrupted by a close or reload is lost, along with any edits after the last save. Examples: a dialog, a transmit in progress, or a half-received dump. The next start shows the last saved state.
 
 ---
 
 ## 7. Rules
 
-The sound-engine rules are product behaviour: they define what VDX sounds like, and the Tier 1 tests in §13 check them numerically. Units, Q formats and formulas below are binding where an acceptance criterion depends on them.
+The sound-engine rules are product behaviour: they define what VSX-7 sounds like, and the Tier 1 tests in §13 check them numerically. Units, Q formats and formulas below are binding where an acceptance criterion depends on them.
 
 ### 7.1 Sound engine
 
@@ -712,7 +712,7 @@ The sound-engine rules are product behaviour: they define what VDX sounds like, 
 - **Render at host rate.** With this setting on, there is no resampler. Per-sample EG tick periods and hold counts are scaled by hostRate / 49,096 using a fractional accumulator. The DAC filter coefficients are computed for the host rate. LFO and pitch-EG tables scale as in MSFA.
 - **Web.**
   - Request `new AudioContext({ sampleRate: 49096 })`. If that throws, or the context reports another rate, use a default-rate context plus the resampler.
-  - Audio is rendered in an AudioWorklet that runs the same `vdx_core` compiled to WASM.
+  - Audio is rendered in an AudioWorklet that runs the same `vsx7_core` compiled to WASM.
 
 **R-E2 Units.**
 
@@ -999,9 +999,9 @@ Only after that does it show values.
 
 **R-D2 Standalone files.**
 - State lives in `state.bin` in one of:
-  - `~/Library/Application Support/VDX/`
-  - `%APPDATA%\VDX\`
-  - `~/.config/VDX/`
+  - `~/Library/Application Support/VSX-7/`
+  - `%APPDATA%\VSX-7\`
+  - `~/.config/VSX-7/`
 - The directory is created if missing. `internal.syx` (4104 bytes) is written beside `state.bin` at each save.
 
 **R-D3 Exact round trip.** Loading a voice or bank and saving or exporting it unchanged produces byte-identical data, including:
@@ -1013,13 +1013,13 @@ Clamping applies only to effective values (§4.1).
 
 **R-D4 File import.** Files are read as follows:
 - **Larger than 1 MiB:** rejected.
-- **Otherwise:** VDX scans for the first complete `F0 … F7` message that is a 163-byte voice or a 4104-byte bank. Everything else in the file is ignored.
+- **Otherwise:** VSX-7 scans for the first complete `F0 … F7` message that is a 163-byte voice or a 4104-byte bank. Everything else in the file is ignored.
 - **A file of exactly 4096 bytes** is accepted as a headerless packed bank.
 - **A checksum mismatch** loads the file and shows CHECK SUM ERROR!.
 - **No usable message:** rejected, with FORMAT CONFLICT! and the bank-manager notice.
 
 **R-D5 Web storage.**
-- IndexedDB: database `vdx`, store `state`, key `current`. Device choices are stored under key `devices`.
+- IndexedDB: database `vsx7`, store `state`, key `current`. Device choices are stored under key `devices`.
 - Two tabs: each saves on its own; the last write wins.
 
 **R-D6 First run** (and state reset):
@@ -1123,7 +1123,7 @@ Front-panel legends and button numbers are exempt, as a hardware replica, and ke
 - JUCE 9 **Starter** (free) applies only while the licensee's revenue or funding over the previous 12 months is **at most $20,000**:
   - for an individual, that counts all revenue from use of JUCE;
   - for a company, it counts the entire company's and its affiliates' revenue.
-- VDX is a personal project owned by Marco Funk. If the cap is exceeded, the options are Indie ($800 perpetual, ≤ $300k) or relicensing VDX as AGPLv3.
+- VSX-7 is a personal project owned by Marco Funk. If the cap is exceeded, the options are Indie ($800 perpetual, ≤ $300k) or relicensing VSX-7 as AGPLv3.
 - The JUCE EULA (§2.3) forbids combining JUCE with anything that would force JUCE under an open-source licence. So nothing GPL or AGPL is ever linked or shipped.
 
 **R-L2 Sources.**
@@ -1191,7 +1191,7 @@ It lists the build and test tools separately.
 | Editor closed while notes or wheels are held | Released and centred (F-15). |
 | Two standalone instances, or two browser tabs | Independent engines. Saved state: the last writer wins (R-D5). |
 | Corrupt or foreign state | Reset with a message (§4.8). |
-| Disk or IndexedDB unavailable | VDX keeps running with a notice (F-15). |
+| Disk or IndexedDB unavailable | VSX-7 keeps running with a notice (F-15). |
 | Web opened from a non-localhost origin without isolation | Error screen (§5.9). |
 | Web MIDI denied, or SysEx denied | Keyboard-only, or MIDI without SysEx (§5.8). |
 | Window or plugin resized below the minimum | The constrainer prevents it. Web: the scale stops at 50 % and the page scrolls. |
@@ -1220,15 +1220,15 @@ It lists the build and test tools separately.
 ### 9.3 Plugin identity (never change the codes or bundle ID after the first saved DAW project)
 
 ```cmake
-juce_add_plugin(VDX
-    PRODUCT_NAME              "VDX"
-    PLUGIN_NAME               "VDX"
+juce_add_plugin(VSX7
+    PRODUCT_NAME              "VSX-7"
+    PLUGIN_NAME               "VSX-7"
     VERSION                   0.1.0
     COMPANY_NAME              "Marco Funk"
     COMPANY_COPYRIGHT         "© 2026 Marco Funk"
-    BUNDLE_ID                 io.github.wiz4rd-de.vdx
+    BUNDLE_ID                 io.github.wiz4rd-de.vsx7
     PLUGIN_MANUFACTURER_CODE  Mfnk
-    PLUGIN_CODE               Vdxf
+    PLUGIN_CODE               Vsxf
     DESCRIPTION               "6-operator FM synthesizer"
     FORMATS                   Standalone VST3 AU
     IS_SYNTH                  TRUE
@@ -1252,15 +1252,15 @@ juce_add_plugin(VDX
 These were chosen by the owner. The tests rely on them.
 
 - **Stack:**
-  - Engine and front-panel logic: one C++17 static library, `vdx_core`, with no JUCE dependency, used unchanged by the plugin and (compiled with Emscripten) by the web build.
+  - Engine and front-panel logic: one C++17 static library, `vsx7_core`, with no JUCE dependency, used unchanged by the plugin and (compiled with Emscripten) by the web build.
   - Desktop shell: JUCE 9 `AudioProcessor`. UI: `WebBrowserComponent`.
   - UI: **Svelte 5 + TypeScript**, one bundle for all builds.
-- **Threading.** `vdx_core` owns all state: the edit buffer, banks, function parameters, panel globals and front-panel state. Only the audio thread touches it.
+- **Threading.** `vsx7_core` owns all state: the edit buffer, banks, function parameters, panel globals and front-panel state. Only the audio thread touches it.
   - Other threads talk to it through fixed-size, lock-free, allocation-free queues: commands in, events out.
   - Commands and events are applied in order. A command posted before a `render()` call takes effect in that call.
 - **Public API** (signatures binding; `Command`, `Event`, `StateBlob` contents are latitude):
 ```cpp
-namespace vdx {
+namespace vsx7 {
 struct Settings { EngineMode engine = EngineMode::MkI; bool dac = true; bool hostRate = false;
                   bool classicVelocity = false; };
 class Instrument {
@@ -1288,7 +1288,7 @@ public:
 
 ## 10. External services
 
-None. VDX uses no APIs, accounts or keys. These local platform services have defined fallbacks:
+None. VSX-7 uses no APIs, accounts or keys. These local platform services have defined fallbacks:
 
 | Service | Fallback |
 | --- | --- |
@@ -1461,7 +1461,7 @@ Every criterion is an automated test whose name contains its AC ID. Unless a cri
 | AC-S6.1 | Web with mocked MIDI | CC1 64 is injected | The mod-wheel position updates within 100 ms |
 | AC-D1.1 | Every field of §4.8 set to non-default values | `saveState` → `loadState` | All fields are equal |
 | AC-D1.2 | A blob with a bad CRC, bad magic, truncated, or version 0 | Loaded | First-run state and `  STATE RESET   `. A zero-length blob: first-run state, no message. |
-| AC-D3.1 | `banks/vdx-default.syx`, every file in `banks/external/` (skipped if absent), and a committed synthetic bank with out-of-range values, stray bits and name bytes 0x00/0x7F | Imported, then exported unchanged | Byte-identical |
+| AC-D3.1 | `banks/vsx7-default.syx`, every file in `banks/external/` (skipped if absent), and a committed synthetic bank with out-of-range values, stray bits and name bytes 0x00/0x7F | Imported, then exported unchanged | Byte-identical |
 | AC-D4.1 | Files of 0 bytes, 1 MiB + 1, a 4096-byte headerless bank, a file with junk before a voice dump, two concatenated banks, a bad checksum | Imported | Reject; reject; bank; voice; first bank; loaded + CHECK SUM ERROR! |
 | AC-D6.1 | Empty storage | Start | The R-D6 state, including the §4.2 function defaults |
 | AC-D7.1 | The default bank | Each slot plays note 60 at velocity 100 | Peak > −60 dBFS; names as §15.3 |
@@ -1519,7 +1519,7 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
   - **Messages:** `Command`/`Event`/`StateBlob` structures. Recommended: ≤ 32-byte PODs, with bulk payloads in preallocated slot pools.
   - **Host state save:** how state is snapshotted for a host save on the message thread. Recommended: a double-buffered snapshot published by the audio thread.
   - **UI bridge.** Recommended:
-    - desktop: JUCE `WebBrowserComponent` with `withNativeIntegrationEnabled`, a resource provider serving `ui/dist` from BinaryData, a native function `vdxCommand(json)`, and an event `vdxEvents` (batched);
+    - desktop: JUCE `WebBrowserComponent` with `withNativeIntegrationEnabled`, a resource provider serving `ui/dist` from BinaryData, a native function `vsx7Command(json)`, and an event `vsx7Events` (batched);
     - web: `AudioWorkletNode.port` with transferable typed arrays.
 - **State blob field layout** (documented in `docs/STATE.md`).
 - **Bit-exactness technique.** Recommended:
@@ -1529,13 +1529,13 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
 - **Repository layout.** Recommended:
 
   ```
-  vdx/
-    CMakeLists.txt            # options VDX_BUILD_PLUGIN / VDX_BUILD_WEB / VDX_BUILD_TESTS
-    core/include/vdx/ core/fm/ core/fm/third_party/msfa/ core/fm/tables/ core/sysex/ core/panel/
+  vsx7/
+    CMakeLists.txt            # options VSX7_BUILD_PLUGIN / VSX7_BUILD_WEB / VSX7_BUILD_TESTS
+    core/include/vsx7/ core/fm/ core/fm/third_party/msfa/ core/fm/tables/ core/sysex/ core/panel/
     third_party/JUCE (submodule) third_party/r8brain/
     tests/ (tier1/ tier2/ golden/)  plugin/  web/ (worklet.cpp, build.sh)
     ui/ (src/{panel,programmer,lcd,led,bank,settings}, bridge.ts, keyboard.ts, theme.css, fonts/)
-    banks/ (vdx-default.syx, default/*.json, external/ git-ignored)
+    banks/ (vsx7-default.syx, default/*.json, external/ git-ignored)
     tools/ (make_default_bank.py, fetch_banks.sh, syx_inspect.py, bench/, oracle/, capture/)
     docs/  .github/workflows/
   ```
@@ -1563,7 +1563,7 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
 ### 15.1 How it is run
 
 The README documents:
-- configure, build and test for desktop with CMake ≥ 3.25 (options `VDX_BUILD_PLUGIN`, `VDX_BUILD_WEB`, `VDX_BUILD_TESTS`);
+- configure, build and test for desktop with CMake ≥ 3.25 (options `VSX7_BUILD_PLUGIN`, `VSX7_BUILD_WEB`, `VSX7_BUILD_TESTS`);
 - the WASM build;
 - `npm run web`.
 
@@ -1576,13 +1576,13 @@ The README documents:
 
 ### 15.2 Web (local hosting)
 
-- `web/build.sh` runs `emcc -O3 -msimd128 -sAUDIO_WORKLET -sWASM_WORKERS -sENVIRONMENT=web,worker,worklet` over `vdx_core` plus `web/worklet.cpp`, producing `ui/public/vdx.wasm` and its loader.
+- `web/build.sh` runs `emcc -O3 -msimd128 -sAUDIO_WORKLET -sWASM_WORKERS -sENVIRONMENT=web,worker,worklet` over `vsx7_core` plus `web/worklet.cpp`, producing `ui/public/vsx7.wasm` and its loader.
 - `npm run web` starts the Vite dev server on `http://localhost:5173`. It sets `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, also for `vite preview`.
 - The page states are as §5.9.
 
 ### 15.3 Default bank
 
-`banks/vdx-default.syx` is generated by `tools/make_default_bank.py` from readable JSON in `banks/default/*.json`:
+`banks/vsx7-default.syx` is generated by `tools/make_default_bank.py` from readable JSON in `banks/default/*.json`:
 
 | Slot | Content |
 | --- | --- |

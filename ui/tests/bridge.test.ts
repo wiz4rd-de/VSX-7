@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { setBackend, send, sendSoon, flush, resetBridge, createJuceBackend, parseEventPayload } from '../src/bridge';
-import { VdxStore } from '../src/store.svelte';
-import type { Command, VdxEvent } from '../src/protocol';
+import { Vsx7Store } from '../src/store.svelte';
+import type { Command, Vsx7Event } from '../src/protocol';
 import type { Backend } from '../src/bridge';
 import { FakeBackend } from './fake-backend';
 
-function recorder(): Backend & { sent: Command[]; push(e: VdxEvent[]): void } {
-  let cb: ((e: VdxEvent[]) => void) | null = null;
+function recorder(): Backend & { sent: Command[]; push(e: Vsx7Event[]): void } {
+  let cb: ((e: Vsx7Event[]) => void) | null = null;
   const sent: Command[] = [];
   return {
     kind: 'test',
@@ -21,7 +21,7 @@ describe('bridge (docs/PROTOCOL.md)', () => {
   beforeEach(() => resetBridge());
 
   it('R-S5 sends {t:"snapshot"} on connect, then commands queued before the connection', () => {
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     send({ t: 'uiReady' });
     const b = recorder();
     setBackend(b, s);
@@ -29,7 +29,7 @@ describe('bridge (docs/PROTOCOL.md)', () => {
   });
 
   it('R-S5 the store shows values only after snapshotEnd', () => {
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     const b = recorder();
     setBackend(b, s);
     b.push([{ e: 'param', i: 134, v: 4, s: '5' }]);
@@ -40,7 +40,7 @@ describe('bridge (docs/PROTOCOL.md)', () => {
   });
 
   it('coalesces drags to at most one message per animation frame per parameter', async () => {
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     const b = recorder();
     setBackend(b, s);
     b.sent.length = 0;
@@ -63,7 +63,7 @@ describe('bridge (docs/PROTOCOL.md)', () => {
 
   it('a direct send supersedes a pending coalesced value of the same parameter', async () => {
     const b = recorder();
-    setBackend(b, new VdxStore());
+    setBackend(b, new Vsx7Store());
     b.sent.length = 0;
     sendSoon({ t: 'setFunc', i: 69, v: 10 });
     send({ t: 'setFunc', i: 69, v: 50 });
@@ -71,12 +71,12 @@ describe('bridge (docs/PROTOCOL.md)', () => {
     expect(b.sent).toEqual([{ t: 'setFunc', i: 69, v: 50 }]);
   });
 
-  it('JUCE backend: native function vdxCommand with one JSON string; event vdxEvents with a JSON array string', () => {
+  it('JUCE backend: native function vsx7Command with one JSON string; event vsx7Events with a JSON array string', () => {
     const emitted: { id: string; payload: unknown }[] = [];
     const listeners: Record<string, (p: unknown) => void> = {};
     const win = {
       __JUCE__: {
-        initialisationData: { __juce__functions: ['vdxCommand'] },
+        initialisationData: { __juce__functions: ['vsx7Command'] },
         backend: {
           emitEvent: (id: string, payload: unknown) => emitted.push({ id, payload }),
           addEventListener: (id: string, fn: (p: unknown) => void) => (listeners[id] = fn),
@@ -85,18 +85,18 @@ describe('bridge (docs/PROTOCOL.md)', () => {
     };
     const juce = createJuceBackend(win);
     expect(juce?.kind).toBe('juce');
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     setBackend(juce!, s);
     send({ t: 'button', id: 7, down: true });
     expect(emitted[0]).toEqual({
       id: '__juce__invoke',
-      payload: { name: 'vdxCommand', params: ['{"t":"snapshot"}'], resultId: 0 },
+      payload: { name: 'vsx7Command', params: ['{"t":"snapshot"}'], resultId: 0 },
     });
-    expect(emitted[1].payload).toEqual({ name: 'vdxCommand', params: ['{"t":"button","id":7,"down":true}'], resultId: 1 });
-    listeners.vdxEvents(JSON.stringify([{ e: 'led', v: 7, dot: true }, { e: 'snapshotEnd' }]));
+    expect(emitted[1].payload).toEqual({ name: 'vsx7Command', params: ['{"t":"button","id":7,"down":true}'], resultId: 1 });
+    listeners.vsx7Events(JSON.stringify([{ e: 'led', v: 7, dot: true }, { e: 'snapshotEnd' }]));
     expect(s.led).toEqual({ v: 7, dot: true });
     expect(s.ready).toBe(true);
-    // An immediate reply (the return value of vdxCommand) is applied like an event batch.
+    // An immediate reply (the return value of vsx7Command) is applied like an event batch.
     send({ t: 'importFile', name: 'x.syx', b64: '' });
     listeners.__juce__complete({ promiseId: 2, result: '[{"e":"import","kind":"bank","name":"x.syx"}]' });
     expect(s.importChoice).toEqual({ name: 'x.syx' });
@@ -119,7 +119,7 @@ describe('store event application', () => {
   afterEach(() => vi.useRealTimers());
 
   it('applies every event type in order', () => {
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     s.apply([
       { e: 'param', i: 0, v: 50, s: '50' },
       { e: 'func', i: 65, v: 12, s: '12' },
@@ -158,7 +158,7 @@ describe('store event application', () => {
 
   it('§5.7 inline notices last 4 s; protected / rejected / write error texts', () => {
     vi.useFakeTimers();
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     s.apply([{ e: 'notice', code: 'protected', bank: 0 }]);
     expect(s.bankNotice?.text).toBe('Internal memory is protected.');
     s.apply([{ e: 'notice', code: 'protected', bank: 1 }]);
@@ -177,7 +177,7 @@ describe('store event application', () => {
 
   it('F-12.6 request dump: "Waiting for bank…" up to 10 s, then "No reply."; a received dump ends the wait', () => {
     vi.useFakeTimers();
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     s.startDumpWait();
     expect(s.dumpWait).toBe('waiting');
     vi.advanceTimersByTime(9999);
@@ -192,14 +192,14 @@ describe('store event application', () => {
   });
 
   it('F-12.1 a bank import shows the choice', () => {
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     s.apply([{ e: 'import', kind: 'bank', name: 'rom1a' }]);
     expect(s.importChoice).toEqual({ name: 'rom1a' });
   });
 
   it('the test double produces a complete snapshot ending in snapshotEnd', () => {
     const fake = new FakeBackend({ sync: true });
-    const s = new VdxStore();
+    const s = new Vsx7Store();
     resetBridge();
     setBackend(fake, s);
     expect(s.ready).toBe(true);

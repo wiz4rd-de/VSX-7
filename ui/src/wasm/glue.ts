@@ -3,10 +3,10 @@
 // an AudioWorklet on the first gesture, connects Web MIDI, saves state, and
 // installs the WASM backend for the UI bridge.
 import { setBackend, type Backend } from '../bridge';
-import type { Command, VdxEvent } from '../protocol';
+import type { Command, Vsx7Event } from '../protocol';
 import { showFatalError, showStartCard } from '../web/webstate.svelte';
 
-interface VdxModule {
+interface Vsx7Module {
   HEAPU8: Uint8Array;
   UTF8ToString(ptr: number): string;
   stringToNewUTF8(s: string): number;
@@ -14,45 +14,45 @@ interface VdxModule {
   _free(ptr: number): void;
   emscriptenRegisterAudioObject(o: unknown): number;
   emscriptenGetAudioObject(h: number): unknown;
-  onVdxNode?: (handle: number) => void;
-  _vdx_init(rate: number): void;
-  _vdx_prepare(rate: number): void;
-  _vdx_command(json: number): number;
-  _vdx_poll(): number;
-  _vdx_state_dirty(): number;
-  _vdx_save_state(): number;
-  _vdx_state_ptr(): number;
-  _vdx_load_state(ptr: number, len: number): number;
-  _vdx_export_count(): number;
-  _vdx_export_ptr(i: number): number;
-  _vdx_export_len(i: number): number;
-  _vdx_export_name(i: number): number;
-  _vdx_export_kind(i: number): number;
-  _vdx_export_clear(): void;
-  _vdx_midi_in(ptr: number, len: number): void;
-  _vdx_midi_out(ptr: number, cap: number): number;
-  _vdx_pump(frames: number): void;
-  _vdx_start_audio(ctx: number): void;
-  _vdx_audio_state(): number;
+  onVsx7Node?: (handle: number) => void;
+  _vsx7_init(rate: number): void;
+  _vsx7_prepare(rate: number): void;
+  _vsx7_command(json: number): number;
+  _vsx7_poll(): number;
+  _vsx7_state_dirty(): number;
+  _vsx7_save_state(): number;
+  _vsx7_state_ptr(): number;
+  _vsx7_load_state(ptr: number, len: number): number;
+  _vsx7_export_count(): number;
+  _vsx7_export_ptr(i: number): number;
+  _vsx7_export_len(i: number): number;
+  _vsx7_export_name(i: number): number;
+  _vsx7_export_kind(i: number): number;
+  _vsx7_export_clear(): void;
+  _vsx7_midi_in(ptr: number, len: number): void;
+  _vsx7_midi_out(ptr: number, cap: number): number;
+  _vsx7_pump(frames: number): void;
+  _vsx7_start_audio(ctx: number): void;
+  _vsx7_audio_state(): number;
 }
 
-type CreateModule = (opts?: Record<string, unknown>) => Promise<VdxModule>;
+type CreateModule = (opts?: Record<string, unknown>) => Promise<Vsx7Module>;
 
 declare global {
   interface Window {
-    createVdxModule?: CreateModule;
-    __vdxTap?: { rmsDb(): number; sampleRate: number; latency(): number };
+    createVsx7Module?: CreateModule;
+    __vsx7Tap?: { rmsDb(): number; sampleRate: number; latency(): number };
   }
 }
 
 export const MESSAGES = {
-  isolation: 'VDX needs to be opened from http://localhost:5173 (cross-origin isolation is off).',
-  worklet: 'VDX needs a browser with AudioWorklet support — use a current Chrome, Edge or Safari 17+.',
-  wasm: 'VDX could not load its sound engine (vdx.wasm). Build it with web/build.sh, then reload the page.',
+  isolation: 'VSX-7 needs to be opened from http://localhost:5173 (cross-origin isolation is off).',
+  worklet: 'VSX-7 needs a browser with AudioWorklet support — use a current Chrome, Edge or Safari 17+.',
+  wasm: 'VSX-7 could not load its sound engine (vsx7.wasm). Build it with web/build.sh, then reload the page.',
 } as const;
 
 const INTERNAL_RATE = 49096;
-const DB_NAME = 'vdx';
+const DB_NAME = 'vsx7';
 const STORE = 'state';
 const EXPORT_KIND_NAMES = ['int', 'crt', 'voice'] as const;
 
@@ -130,9 +130,9 @@ interface MidiPortInfo {
 
 class WebGlue implements Backend {
   readonly kind = 'wasm' as const;
-  private m: VdxModule;
+  private m: Vsx7Module;
   private db: IDBDatabase | null;
-  private listener: ((events: VdxEvent[]) => void) | null = null;
+  private listener: ((events: Vsx7Event[]) => void) | null = null;
   private started = false;
   private audioRunning = false;
   private audioOk = true;
@@ -140,8 +140,8 @@ class WebGlue implements Backend {
   private analyser: AnalyserNode | null = null;
   private lastPump = performance.now();
   private pumpRate = INTERNAL_RATE;
-  private heldLcd: VdxEvent | null = null;
-  private heldLed: VdxEvent | null = null;
+  private heldLcd: Vsx7Event | null = null;
+  private heldLed: Vsx7Event | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private firstDirty = 0;
   private midiAccess: MIDIAccess | null = null;
@@ -151,7 +151,7 @@ class WebGlue implements Backend {
   private midiOutBuf = 0;
   private readonly test: boolean;
 
-  constructor(m: VdxModule, db: IDBDatabase | null, devices: unknown, test: boolean) {
+  constructor(m: Vsx7Module, db: IDBDatabase | null, devices: unknown, test: boolean) {
     this.m = m;
     this.db = db;
     this.test = test;
@@ -167,7 +167,7 @@ class WebGlue implements Backend {
   }
 
   // ---- Backend ----
-  onEvents(cb: (events: VdxEvent[]) => void): void {
+  onEvents(cb: (events: Vsx7Event[]) => void): void {
     this.listener = cb;
   }
 
@@ -199,13 +199,13 @@ class WebGlue implements Backend {
     // e.g. the 1.5 s splash, in zero wall time).
     this.catchUp();
     const p = this.m.stringToNewUTF8(JSON.stringify(cmd));
-    const reply = this.m.UTF8ToString(this.m._vdx_command(p));
+    const reply = this.m.UTF8ToString(this.m._vsx7_command(p));
     this.m._free(p);
-    if (reply && reply !== '[]') this.deliver(JSON.parse(reply) as VdxEvent[]);
+    if (reply && reply !== '[]') this.deliver(JSON.parse(reply) as Vsx7Event[]);
   }
 
   // ---- events ----
-  private deliver(events: VdxEvent[]): void {
+  private deliver(events: Vsx7Event[]): void {
     if (!this.listener || events.length === 0) return;
     if (!this.started) {
       // Before the first gesture the LCD is unlit and the LED blank (§5.9).
@@ -227,20 +227,20 @@ class WebGlue implements Backend {
   /** Main-thread rendering while no AudioWorklet runs: render the wall time elapsed since the last pump. */
   private catchUp(): void {
     const now = performance.now();
-    if (!this.audioRunning && this.m._vdx_audio_state() !== 2) {
+    if (!this.audioRunning && this.m._vsx7_audio_state() !== 2) {
       const frames = Math.min(16384, Math.round(((now - this.lastPump) / 1000) * this.pumpRate));
-      if (frames > 0) this.m._vdx_pump(frames);
+      if (frames > 0) this.m._vsx7_pump(frames);
     }
     this.lastPump = now;
   }
 
   private tick(): void {
     this.catchUp();
-    const json = this.m.UTF8ToString(this.m._vdx_poll());
-    if (json) this.deliver(JSON.parse(json) as VdxEvent[]);
+    const json = this.m.UTF8ToString(this.m._vsx7_poll());
+    if (json) this.deliver(JSON.parse(json) as Vsx7Event[]);
     this.handleExports();
     this.flushMidiOut();
-    if (this.m._vdx_state_dirty()) this.scheduleSave();
+    if (this.m._vsx7_state_dirty()) this.scheduleSave();
   }
 
   private emitEnv(): void {
@@ -280,8 +280,8 @@ class WebGlue implements Backend {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
     if (!this.db) return;
-    const n = this.m._vdx_save_state();
-    const ptr = this.m._vdx_state_ptr();
+    const n = this.m._vsx7_save_state();
+    const ptr = this.m._vsx7_state_ptr();
     const copy = this.m.HEAPU8.slice(ptr, ptr + n);
     await idbPut(this.db, 'current', copy.buffer);
   }
@@ -291,19 +291,19 @@ class WebGlue implements Backend {
     const bytes = blob instanceof Uint8Array ? blob : new Uint8Array(blob);
     const ptr = this.m._malloc(bytes.length || 1);
     this.m.HEAPU8.set(bytes, ptr);
-    this.m._vdx_load_state(ptr, bytes.length);
+    this.m._vsx7_load_state(ptr, bytes.length);
     this.m._free(ptr);
   }
 
   // ---- exports (F-12.5: a download) ----
   private handleExports(): void {
-    const n = this.m._vdx_export_count();
+    const n = this.m._vsx7_export_count();
     if (n === 0) return;
     for (let i = 0; i < n; ++i) {
-      const ptr = this.m._vdx_export_ptr(i);
-      const len = this.m._vdx_export_len(i);
-      const name = this.m.UTF8ToString(this.m._vdx_export_name(i));
-      const kind = EXPORT_KIND_NAMES[this.m._vdx_export_kind(i)] ?? 'int';
+      const ptr = this.m._vsx7_export_ptr(i);
+      const len = this.m._vsx7_export_len(i);
+      const name = this.m.UTF8ToString(this.m._vsx7_export_name(i));
+      const kind = EXPORT_KIND_NAMES[this.m._vsx7_export_kind(i)] ?? 'int';
       const blob = new Blob([this.m.HEAPU8.slice(ptr, ptr + len)], { type: 'application/octet-stream' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -317,7 +317,7 @@ class WebGlue implements Backend {
       }, 1000);
       this.command({ t: 'exportDone', what: kind });
     }
-    this.m._vdx_export_clear();
+    this.m._vsx7_export_clear();
   }
 
   // ---- files (F-12.1) ----
@@ -359,13 +359,13 @@ class WebGlue implements Backend {
       }
     }
     this.ctx = ctx;
-    this.m._vdx_prepare(ctx.sampleRate);
+    this.m._vsx7_prepare(ctx.sampleRate);
     this.pumpRate = ctx.sampleRate;
     if (this.test) {
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 4096;
       const an = this.analyser;
-      window.__vdxTap = {
+      window.__vsx7Tap = {
         sampleRate: ctx.sampleRate,
         latency: () => 0,
         rmsDb: () => {
@@ -377,20 +377,20 @@ class WebGlue implements Backend {
         },
       };
     }
-    this.m.onVdxNode = (handle) => {
+    this.m.onVsx7Node = (handle) => {
       const node = this.m.emscriptenGetAudioObject(handle) as AudioNode;
       if (this.analyser) node.connect(this.analyser);
     };
     try {
       const resumed = ctx.resume();
-      this.m._vdx_start_audio(this.m.emscriptenRegisterAudioObject(ctx));
+      this.m._vsx7_start_audio(this.m.emscriptenRegisterAudioObject(ctx));
       await resumed;
     } catch {
       this.audioFailed();
       return;
     }
-    for (let i = 0; i < 100 && this.m._vdx_audio_state() === 1; ++i) await new Promise((r) => setTimeout(r, 30));
-    if (this.m._vdx_audio_state() === 2 && ctx.state === 'running') {
+    for (let i = 0; i < 100 && this.m._vsx7_audio_state() === 1; ++i) await new Promise((r) => setTimeout(r, 30));
+    if (this.m._vsx7_audio_state() === 2 && ctx.state === 'running') {
       this.audioRunning = true;
     } else {
       this.audioFailed();
@@ -446,12 +446,12 @@ class WebGlue implements Backend {
     if (!data || data.length === 0) return;
     const ptr = this.m._malloc(data.length);
     this.m.HEAPU8.set(data, ptr);
-    this.m._vdx_midi_in(ptr, data.length);
+    this.m._vsx7_midi_in(ptr, data.length);
     this.m._free(ptr);
   }
 
   private flushMidiOut(): void {
-    const n = this.m._vdx_midi_out(this.midiOutBuf, 65536);
+    const n = this.m._vsx7_midi_out(this.midiOutBuf, 65536);
     if (n <= 0) return;
     const out = this.outputId && this.midiAccess ? this.midiAccess.outputs.get(this.outputId) : undefined;
     if (!out) return;
@@ -499,16 +499,16 @@ export async function startWeb(opts: { test?: boolean } = {}): Promise<WebGlue |
     showFatalError(MESSAGES.worklet);
     return null;
   }
-  let m: VdxModule;
+  let m: Vsx7Module;
   try {
-    await loadScript(`${import.meta.env.BASE_URL}vdx.js`);
-    if (!window.createVdxModule) throw new Error('createVdxModule missing');
-    m = await window.createVdxModule();
+    await loadScript(`${import.meta.env.BASE_URL}vsx7.js`);
+    if (!window.createVsx7Module) throw new Error('createVsx7Module missing');
+    m = await window.createVsx7Module();
   } catch {
     showFatalError(MESSAGES.wasm);
     return null;
   }
-  m._vdx_init(INTERNAL_RATE);
+  m._vsx7_init(INTERNAL_RATE);
   const db = await openDb();
   const devices = db ? await idbGet(db, 'devices') : undefined;
   const glue = new WebGlue(m, db, devices, opts.test === true);

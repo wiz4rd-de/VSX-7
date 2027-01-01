@@ -12,7 +12,7 @@
  *   See the License for the specific language governing permissions and
  *   limitations under the License.
  *
- * Modified for VDX:
+ * Modified for VSX-7:
  *   - per-instance rate units instead of statics (several engines per process);
  *   - LFO frequency = lfoSource[] exactly (ratio 2^32 * N / fs instead of
  *     Dexed's 4437500000 * N / fs, which ran 3.3 % fast; SPEC AC-E7.1);
@@ -25,7 +25,7 @@
 #include "fm/dx7tables.h"
 #include "fm/msfa_sin.h"
 
-namespace vdx::fm {
+namespace vsx7::fm {
 
 constexpr int kN = 64;
 
@@ -175,4 +175,4 @@ class PitchEnv {
   int unit_ = 0;
 };
 
-}  // namespace vdx::fm
+}  // namespace vsx7::fm

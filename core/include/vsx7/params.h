@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace vdx::params {
+namespace vsx7::params {
 
 // ---- Voice parameters (§4.1) -------------------------------------------
 // Operator block offsets (21 bytes per operator, OP6 first in storage).
@@ -134,4 +134,4 @@ constexpr const char* kGlobalParamName[19] = {
 constexpr const char* kCtlSourceId[4] = {"wheel", "foot", "breath", "after"};
 constexpr const char* kCtlSourceName[4] = {"Wheel", "Foot", "Breath", "Aftertouch"};
 
-}  // namespace vdx::params
+}  // namespace vsx7::params

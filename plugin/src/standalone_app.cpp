@@ -1,4 +1,4 @@
-// The VDX standalone app (SPEC §1, §4.4, F-1, F-15): JUCE's StandalonePluginHolder
+// The VSX-7 standalone app (SPEC §1, §4.4, F-1, F-15): JUCE's StandalonePluginHolder
 // runs the processor on the audio/MIDI devices, a DocumentWindow hosts the
 // editor. Built only into the Standalone target (JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP).
 //
@@ -16,24 +16,24 @@
 #include "editor.h"
 #include "processor.h"
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 class StandaloneWindow final : public juce::DocumentWindow {
  public:
   explicit StandaloneWindow(juce::AudioProcessor& processor)
-      : juce::DocumentWindow("VDX", juce::Colour(0xff2b211b), juce::DocumentWindow::allButtons),
+      : juce::DocumentWindow("VSX-7", juce::Colour(0xff2b211b), juce::DocumentWindow::allButtons),
         processor_(processor) {
     setUsingNativeTitleBar(true);
     auto* editor = processor.createEditorAndMakeActive();
     setContentOwned(editor, true);
     setResizable(true, false);
     // §5.1: fixed aspect ratio, 640 × 500 … 2560 × 2000 (native title bar: window = content).
-    setResizeLimits(VdxEditor::kMinWidth, VdxEditor::kMinHeight, VdxEditor::kMaxWidth, VdxEditor::kMaxHeight);
-    getConstrainer()->setFixedAspectRatio(double(VdxEditor::kBaseWidth) / double(VdxEditor::kBaseHeight));
+    setResizeLimits(Vsx7Editor::kMinWidth, Vsx7Editor::kMinHeight, Vsx7Editor::kMaxWidth, Vsx7Editor::kMaxHeight);
+    getConstrainer()->setFixedAspectRatio(double(Vsx7Editor::kBaseWidth) / double(Vsx7Editor::kBaseHeight));
     centreWithSize(getWidth(), getHeight());
     setVisible(true);
     // Computer keyboard play (on in the standalone) works without a first click.
-    juce::Component::SafePointer<VdxEditor> safe(dynamic_cast<VdxEditor*>(editor));
+    juce::Component::SafePointer<Vsx7Editor> safe(dynamic_cast<Vsx7Editor*>(editor));
     juce::MessageManager::callAsync([safe] {
       if (safe != nullptr) safe->focusWebView();
     });
@@ -58,7 +58,7 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
  public:
   StandaloneApp() {
     juce::PropertiesFile::Options o;
-    o.applicationName = "VDX";
+    o.applicationName = "VSX-7";
     o.filenameSuffix = ".settings";
     o.osxLibrarySubFolder = "Application Support";
 #if JUCE_LINUX || JUCE_BSD
@@ -67,7 +67,7 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
     properties_.setStorageParameters(o);
   }
 
-  const juce::String getApplicationName() override { return "VDX"; }
+  const juce::String getApplicationName() override { return "VSX-7"; }
   const juce::String getApplicationVersion() override { return JucePlugin_VersionString; }
   bool moreThanOneInstanceAllowed() override { return true; }  // §3: independent processes
   void anotherInstanceStarted(const juce::String&) override {}
@@ -90,7 +90,7 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
     devices.addChangeListener(this);
 
     if (auto* p = processor()) {
-      VdxProcessor::ShellHooks hooks;
+      Vsx7Processor::ShellHooks hooks;
       hooks.openDevices = [this] {
         if (holder_) holder_->showAudioSettingsDialog();
       };
@@ -114,8 +114,8 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
   void systemRequestedQuit() override { quit(); }
 
  private:
-  VdxProcessor* processor() const {
-    return holder_ ? dynamic_cast<VdxProcessor*>(holder_->processor.get()) : nullptr;
+  Vsx7Processor* processor() const {
+    return holder_ ? dynamic_cast<Vsx7Processor*>(holder_->processor.get()) : nullptr;
   }
 
   void changeListenerCallback(juce::ChangeBroadcaster*) override {
@@ -131,6 +131,6 @@ class StandaloneApp final : public juce::JUCEApplication, private juce::ChangeLi
   std::unique_ptr<StandaloneWindow> window_;
 };
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin
 
-JUCE_CREATE_APPLICATION_DEFINE(vdx::plugin::StandaloneApp)
+JUCE_CREATE_APPLICATION_DEFINE(vsx7::plugin::StandaloneApp)

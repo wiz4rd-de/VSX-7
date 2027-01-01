@@ -7,7 +7,7 @@
 #include "fm/env.h"
 #include "fm/lfo_pitchenv.h"
 
-namespace vdx::fm {
+namespace vsx7::fm {
 
 // MSFA FmAlgorithm flags (fm_core.h).
 enum AlgFlags : int {
@@ -131,4 +131,4 @@ struct Engine::Impl {
   uint32_t clockStart[kBlock] = {};
 };
 
-}  // namespace vdx::fm
+}  // namespace vsx7::fm

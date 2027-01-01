@@ -8,7 +8,7 @@
 
 #include "sysex/voice.h"
 
-namespace vdx::sysex {
+namespace vsx7::sysex {
 
 constexpr int kVoiceMsgBytes = 163;   // F0 43 0n 00 01 1B + 155 + sum + F7
 constexpr int kBankMsgBytes = 4104;   // F0 43 0n 09 20 00 + 4096 + sum + F7
@@ -67,4 +67,4 @@ ScanKind scanFile(const uint8_t* file, size_t len, ScanResult& out);
 // CRC32 (IEEE 802.3, reflected, init/xorout 0xFFFFFFFF).
 uint32_t crc32(const uint8_t* data, size_t n);
 
-}  // namespace vdx::sysex
+}  // namespace vsx7::sysex

@@ -9,9 +9,9 @@
 
 #include "fm/engine.h"
 #include "fm/engine_impl.h"
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
-namespace vdxtest {
+namespace vsx7test {
 
 using Voice = std::vector<uint8_t>;  // 156 bytes, effective values + mask
 
@@ -19,7 +19,7 @@ using Voice = std::vector<uint8_t>;  // 156 bytes, effective values + mask
 inline Voice initVoice() {
   Voice v(156, 0);
   for (int op = 1; op <= 6; ++op) {
-    uint8_t* o = v.data() + vdx::params::opBase(op);
+    uint8_t* o = v.data() + vsx7::params::opBase(op);
     o[0] = o[1] = o[2] = o[3] = 99;
     o[4] = o[5] = o[6] = 99;
     o[7] = 0;
@@ -44,26 +44,26 @@ inline Voice initVoice() {
 // SPEC §13 reference test voice: INIT VOICE, algorithm 32, OP1 only.
 inline Voice testVoice() {
   Voice v = initVoice();
-  v[vdx::params::kAlgorithm] = 31;
+  v[vsx7::params::kAlgorithm] = 31;
   return v;
 }
 
-inline uint8_t& opp(Voice& v, int op, int offset) { return v[size_t(vdx::params::opParam(op, offset))]; }
+inline uint8_t& opp(Voice& v, int op, int offset) { return v[size_t(vsx7::params::opParam(op, offset))]; }
 
 struct Rendered {
   std::vector<float> out;
   std::vector<int32_t> tap;
 };
 
-inline Rendered renderBlocks(vdx::fm::Engine& e, int blocks) {
+inline Rendered renderBlocks(vsx7::fm::Engine& e, int blocks) {
   Rendered r;
-  r.out.resize(size_t(blocks) * vdx::kBlock);
-  r.tap.resize(size_t(blocks) * vdx::kBlock);
-  for (int b = 0; b < blocks; ++b) e.render(r.tap.data() + size_t(b) * vdx::kBlock, r.out.data() + size_t(b) * vdx::kBlock);
+  r.out.resize(size_t(blocks) * vsx7::kBlock);
+  r.tap.resize(size_t(blocks) * vsx7::kBlock);
+  for (int b = 0; b < blocks; ++b) e.render(r.tap.data() + size_t(b) * vsx7::kBlock, r.out.data() + size_t(b) * vsx7::kBlock);
   return r;
 }
 
-inline int blocksFor(double seconds, double rate = vdx::kInternalRate) { return int(std::ceil(seconds * rate / vdx::kBlock)); }
+inline int blocksFor(double seconds, double rate = vsx7::kInternalRate) { return int(std::ceil(seconds * rate / vsx7::kBlock)); }
 
 inline double rms(const float* x, size_t n) {
   double s = 0;
@@ -156,4 +156,4 @@ struct Rng {
   int range(int lo, int hi) { return lo + int(next() % uint32_t(hi - lo + 1)); }
 };
 
-}  // namespace vdxtest
+}  // namespace vsx7test

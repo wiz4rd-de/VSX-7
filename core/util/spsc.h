@@ -8,7 +8,7 @@
 #include <cstring>
 #include <vector>
 
-namespace vdx::util {
+namespace vsx7::util {
 
 // Ring of trivially copyable T. Capacity is a power of two (allocated once).
 template <typename T>
@@ -168,4 +168,4 @@ class SnapshotBuffer {
   std::atomic<bool> readerBusy_{false};
 };
 
-}  // namespace vdx::util
+}  // namespace vsx7::util

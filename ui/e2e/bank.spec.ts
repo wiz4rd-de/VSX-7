@@ -165,7 +165,7 @@ test.describe('AC-F12.1 bank manager', () => {
   });
 });
 
-type DownloadNames = { __vdxDownloadNames?: string[] };
+type DownloadNames = { __vsx7DownloadNames?: string[] };
 
 // Records the file name the app gives each download (the anchor's `download`
 // attribute, F-12.5). Install before launch().
@@ -175,7 +175,7 @@ async function recordDownloadNames(page: Page): Promise<void> {
     HTMLElement.prototype.click = function (this: HTMLElement): void {
       if (this instanceof HTMLAnchorElement && this.download) {
         const w = window as unknown as DownloadNames;
-        (w.__vdxDownloadNames ??= []).push(this.download);
+        (w.__vsx7DownloadNames ??= []).push(this.download);
       }
       click.call(this);
     };
@@ -186,7 +186,7 @@ async function recordDownloadNames(page: Page): Promise<void> {
 // exactly. The browser's name must match too, except in WebKitGTK (Playwright's
 // WebKit on Linux), which replaces spaces in a download's file name with "_".
 async function expectDownloadName(page: Page, d: Download, browserName: string, name: string): Promise<void> {
-  const given = await page.evaluate(() => (window as unknown as DownloadNames).__vdxDownloadNames ?? []);
+  const given = await page.evaluate(() => (window as unknown as DownloadNames).__vsx7DownloadNames ?? []);
   expect(given.at(-1)).toBe(name);
   const webkitGtk = browserName === 'webkit' && process.platform === 'linux';
   expect(d.suggestedFilename()).toBe(webkitGtk ? name.replaceAll(' ', '_') : name);

@@ -23,7 +23,7 @@ describe('AC-U6.1 contrast', () => {
   });
 
   it('AC-U6.1 the contrast script fails when a pair is below 4.5:1', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vdx-contrast-'));
+    const dir = mkdtempSync(join(tmpdir(), 'vsx7-contrast-'));
     const css = readFileSync(join(UI, 'src/theme.css'), 'utf8').replace('#1C2216', '#7A836C');
     writeFileSync(join(dir, 'theme.css'), css);
     const r = run('contrast.mjs', join(dir, 'theme.css'));
@@ -46,7 +46,7 @@ describe('AC-U6.1 contrast', () => {
 
 describe('AC-SC3 no raster assets', () => {
   it('AC-SC3 a fresh build of ui/dist contains no raster files or data:image raster URIs', async () => {
-    const out = mkdtempSync(join(tmpdir(), 'vdx-dist-'));
+    const out = mkdtempSync(join(tmpdir(), 'vsx7-dist-'));
     try {
       await build({ root: UI, logLevel: 'silent', build: { outDir: out, emptyOutDir: true } });
       const r = run('raster-check.mjs', out);
@@ -60,12 +60,12 @@ describe('AC-SC3 no raster assets', () => {
 
   it('AC-SC3 the raster check fails on png/jpg/gif/webp/bmp files and raster data URIs', () => {
     for (const bad of ['a.png', 'b.jpg', 'c.gif', 'd.webp', 'e.bmp']) {
-      const dir = mkdtempSync(join(tmpdir(), 'vdx-raster-'));
+      const dir = mkdtempSync(join(tmpdir(), 'vsx7-raster-'));
       writeFileSync(join(dir, bad), 'x');
       expect(run('raster-check.mjs', dir).status).toBe(1);
       rmSync(dir, { recursive: true, force: true });
     }
-    const dir = mkdtempSync(join(tmpdir(), 'vdx-raster-'));
+    const dir = mkdtempSync(join(tmpdir(), 'vsx7-raster-'));
     mkdirSync(join(dir, 'assets'));
     writeFileSync(join(dir, 'assets/x.css'), 'a{background:url(data:image/png;base64,AAAA)}');
     expect(run('raster-check.mjs', dir).status).toBe(1);

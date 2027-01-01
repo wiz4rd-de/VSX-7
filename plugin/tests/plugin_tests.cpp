@@ -1,4 +1,4 @@
-// Plugin acceptance tests (SPEC §13.4): the real VdxProcessor driven
+// Plugin acceptance tests (SPEC §13.4): the real Vsx7Processor driven
 // headlessly — processBlock on a test "audio thread" (here: the test thread
 // unless stated), drainCoreEvents() standing in for the 60 Hz timer.
 #include <catch_amalgamated.hpp>
@@ -17,7 +17,7 @@
 #include "processor.h"
 #include "sysex/default_bank.h"
 #include "sysex/voice.h"
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
 // After the JUCE headers, and without GDI, so no Windows macro meets JUCE's names.
 #if defined(_WIN32)
@@ -35,9 +35,9 @@
 #include <time.h>  // clock_gettime(CLOCK_THREAD_CPUTIME_ID)
 #endif
 
-using vdx::plugin::HostKind;
-using vdx::plugin::VdxProcessor;
-namespace params = vdx::params;
+using vsx7::plugin::HostKind;
+using vsx7::plugin::Vsx7Processor;
+namespace params = vsx7::params;
 
 namespace {
 
@@ -76,45 +76,45 @@ double threadCpuSeconds() {
 #endif
 }
 
-juce::RangedAudioParameter* ranged(VdxProcessor& p, int i) {
+juce::RangedAudioParameter* ranged(Vsx7Processor& p, int i) {
   return dynamic_cast<juce::RangedAudioParameter*>(p.getParameters()[i]);
 }
 
-int hostValue(VdxProcessor& p, int i) {
+int hostValue(Vsx7Processor& p, int i) {
   auto* r = ranged(p, i);
   return juce::roundToInt(r->convertFrom0to1(r->getValue()));
 }
 
-std::string paramId(VdxProcessor& p, int i) {
+std::string paramId(Vsx7Processor& p, int i) {
   return dynamic_cast<juce::AudioProcessorParameterWithID*>(p.getParameters()[i])->getParameterID().toStdString();
 }
 
-std::string text(VdxProcessor& p, int i, int value) {
+std::string text(Vsx7Processor& p, int i, int value) {
   auto* r = ranged(p, i);
   return r->getText(r->convertTo0to1(float(value)), 64).toStdString();
 }
 
-int indexOf(VdxProcessor& p, const std::string& id) {
+int indexOf(Vsx7Processor& p, const std::string& id) {
   for (int i = 0; i < p.getParameters().size(); ++i)
     if (paramId(p, i) == id) return i;
   return -1;
 }
 
-bool isParamEvent(const vdx::Event& e) {
-  return e.type == vdx::EvType::VoiceParam || e.type == vdx::EvType::FunctionParam ||
-         (e.type == vdx::EvType::GlobalValue && e.a == int(vdx::Global::MasterTune));
+bool isParamEvent(const vsx7::Event& e) {
+  return e.type == vsx7::EvType::VoiceParam || e.type == vsx7::EvType::FunctionParam ||
+         (e.type == vsx7::EvType::GlobalValue && e.a == int(vsx7::Global::MasterTune));
 }
 
 // One processor plus its buffers and an event log.
 struct Rig {
-  std::unique_ptr<VdxProcessor> p = std::make_unique<VdxProcessor>();
+  std::unique_ptr<Vsx7Processor> p = std::make_unique<Vsx7Processor>();
   juce::AudioBuffer<float> buffer{2, kBlock};
   juce::MidiBuffer midi;
-  std::vector<vdx::Event> events;
+  std::vector<vsx7::Event> events;
 
   Rig() {
     p->prepareToPlay(kRate, kBlock);
-    p->eventObserver = [this](const vdx::Event& e) { events.push_back(e); };
+    p->eventObserver = [this](const vsx7::Event& e) { events.push_back(e); };
   }
   void block(const juce::MidiBuffer* in = nullptr) {
     buffer.clear();
@@ -130,8 +130,8 @@ struct Rig {
     }
     events.clear();
   }
-  void post(vdx::CmdType t, vdx::Source s, int a = 0, int b = 0) {
-    vdx::Command c;
+  void post(vsx7::CmdType t, vsx7::Source s, int a = 0, int b = 0) {
+    vsx7::Command c;
     c.type = t;
     c.src = s;
     c.a = a;
@@ -142,10 +142,10 @@ struct Rig {
 
 // Effective voice values of default-bank slot 1..32.
 std::array<uint8_t, 155> defaultVoice(int slot) {
-  vdx::sysex::Voice v;
-  vdx::sysex::unpackVoice(vdx::sysex::defaultBankPacked() + (slot - 1) * vdx::sysex::kPackedVoiceBytes, v);
+  vsx7::sysex::Voice v;
+  vsx7::sysex::unpackVoice(vsx7::sysex::defaultBankPacked() + (slot - 1) * vsx7::sysex::kPackedVoiceBytes, v);
   std::array<uint8_t, 155> eff{};
-  vdx::sysex::effectiveVoice(v.raw, eff.data());
+  vsx7::sysex::effectiveVoice(v.raw, eff.data());
   return eff;
 }
 
@@ -164,7 +164,7 @@ struct CountingListener final : juce::AudioProcessorListener {
 // ---- AC-PL2 --------------------------------------------------------------------
 
 TEST_CASE("AC-PL2 host parameters: 174 with the 4.9 IDs, ranges, names, order and value strings; 32 programs") {
-  VdxProcessor p;
+  Vsx7Processor p;
   const auto& ps = p.getParameters();
   REQUIRE(ps.size() == 174);
 
@@ -292,19 +292,19 @@ TEST_CASE("AC-PL2 host parameters: 174 with the 4.9 IDs, ranges, names, order an
   eff[params::kOpMask] = 0x3F;
   uint8_t fn14[14];
   for (int n = 64; n <= 77; ++n) fn14[n - 64] = uint8_t(params::functionDefault(n));
-  const auto& table = vdx::plugin::hostParams();
+  const auto& table = vsx7::plugin::hostParams();
   for (int i = 0; i < 174; ++i) {
     const auto& info = table[size_t(i)];
     for (int v : {0, info.max}) {
       INFO("host parameter " << ids[size_t(i)] << " = " << v);
-      char buf[vdx::fmt::kMaxText] = {};
+      char buf[vsx7::fmt::kMaxText] = {};
       std::string expect;
       switch (info.kind) {
-        case HostKind::Voice: vdx::fmt::voiceString(eff, info.index, v, buf); expect = buf; break;
-        case HostKind::OpSwitch: expect = vdx::fmt::opOnString(v != 0); break;
-        case HostKind::Function: vdx::fmt::functionString(fn14, info.index, v, buf); expect = buf; break;
-        case HostKind::AssignBit: vdx::fmt::assignBitString(v << info.bit, info.bit, buf); expect = buf; break;
-        case HostKind::MasterTune: vdx::fmt::globalString(int(vdx::Global::MasterTune), v, buf); expect = buf; break;
+        case HostKind::Voice: vsx7::fmt::voiceString(eff, info.index, v, buf); expect = buf; break;
+        case HostKind::OpSwitch: expect = vsx7::fmt::opOnString(v != 0); break;
+        case HostKind::Function: vsx7::fmt::functionString(fn14, info.index, v, buf); expect = buf; break;
+        case HostKind::AssignBit: vsx7::fmt::assignBitString(v << info.bit, info.bit, buf); expect = buf; break;
+        case HostKind::MasterTune: vsx7::fmt::globalString(int(vsx7::Global::MasterTune), v, buf); expect = buf; break;
       }
       CHECK(text(p, i, v) == expect);
       auto* r = ranged(p, i);
@@ -325,19 +325,19 @@ TEST_CASE("AC-PL3 state during playback round-trips into a new instance without 
   Rig a;
   a.settle();
   // A non-default state: another voice, edits, a function parameter and settings.
-  a.post(vdx::CmdType::ProgramChange, vdx::Source::Midi, 4);
-  a.post(vdx::CmdType::SetVoiceParam, vdx::Source::Programmer, params::opParam(2, params::kOpLevel), 77);
-  a.post(vdx::CmdType::SetFunctionParam, vdx::Source::Programmer, params::kFnPortaTime, 33);
-  a.post(vdx::CmdType::SetGlobal, vdx::Source::Programmer, int(vdx::Global::Volume), 100);
-  a.post(vdx::CmdType::SetSetting, vdx::Source::Programmer, int(vdx::SettingId::Engine), 1);
-  a.post(vdx::CmdType::SetSetting, vdx::Source::Programmer, int(vdx::SettingId::Zoom), 120);
+  a.post(vsx7::CmdType::ProgramChange, vsx7::Source::Midi, 4);
+  a.post(vsx7::CmdType::SetVoiceParam, vsx7::Source::Programmer, params::opParam(2, params::kOpLevel), 77);
+  a.post(vsx7::CmdType::SetFunctionParam, vsx7::Source::Programmer, params::kFnPortaTime, 33);
+  a.post(vsx7::CmdType::SetGlobal, vsx7::Source::Programmer, int(vsx7::Global::Volume), 100);
+  a.post(vsx7::CmdType::SetSetting, vsx7::Source::Programmer, int(vsx7::SettingId::Engine), 1);
+  a.post(vsx7::CmdType::SetSetting, vsx7::Source::Programmer, int(vsx7::SettingId::Zoom), 120);
   a.settle();
 
   // A block's cost is its CPU time on the audio thread (D-PL20); wall time is
   // reported alongside, because a busy machine can preempt the thread for
   // longer than a block without any work or waiting in the plugin.
   const double budget = double(kBlock) / kRate;
-  auto playback = [](VdxProcessor& proc, std::atomic<bool>& stop, double& worst, double& worstWall, int& over,
+  auto playback = [](Vsx7Processor& proc, std::atomic<bool>& stop, double& worst, double& worstWall, int& over,
                      int& blocks) {
     juce::AudioBuffer<float> buf(2, kBlock);
     juce::MidiBuffer m;
@@ -418,7 +418,7 @@ TEST_CASE("AC-S4.1 voice selection notifies each changed host parameter once and
     const auto a = defaultVoice(fromSlot), b = defaultVoice(toSlot);
     std::set<int> changed;
     for (int i = 0; i < 145; ++i)
-      if (a[size_t(i)] != b[size_t(i)]) changed.insert(vdx::plugin::hostIndexOfVoice(i));
+      if (a[size_t(i)] != b[size_t(i)]) changed.insert(vsx7::plugin::hostIndexOfVoice(i));
     REQUIRE(!changed.empty());
     // 2 s of blocks with the timer running at ~60 Hz (every other 10.7 ms block).
     const int blocks = int(std::ceil(2.0 * kRate / kBlock)) + 1;
@@ -430,10 +430,10 @@ TEST_CASE("AC-S4.1 voice selection notifies each changed host parameter once and
       INFO("host parameter " << i << " " << paramId(*r.p, i));
       CHECK(listener.counts[i] == (changed.count(i) ? 1 : 0));
     }
-    for (int i = 0; i < 145; ++i) CHECK(hostValue(*r.p, vdx::plugin::hostIndexOfVoice(i)) == b[size_t(i)]);
+    for (int i = 0; i < 145; ++i) CHECK(hostValue(*r.p, vsx7::plugin::hostIndexOfVoice(i)) == b[size_t(i)]);
     int reapplied = 0;
     for (const auto& e : r.events)
-      if (isParamEvent(e) && e.src == vdx::Source::Host) ++reapplied;
+      if (isParamEvent(e) && e.src == vsx7::Source::Host) ++reapplied;
     CHECK(reapplied == 0);
     listener.counts.clear();
     r.events.clear();
@@ -468,7 +468,7 @@ TEST_CASE("AC-S1.1 host automation of every host parameter equals the core-comma
   host.p->addListener(&hostListener);
 
   std::mt19937 rng(1);
-  const auto& table = vdx::plugin::hostParams();
+  const auto& table = vsx7::plugin::hostParams();
   int refMask = 0x3F;
   int refAssign[4] = {1, 0, 0, 0};  // function defaults 71/73/75/77
   for (int i = 0; i < 174; ++i) {
@@ -489,41 +489,41 @@ TEST_CASE("AC-S1.1 host automation of every host parameter equals the core-comma
     for (const auto& e : host.events)
       if (isParamEvent(e)) {
         ++hostEvents;
-        CHECK(e.src == vdx::Source::Host);
+        CHECK(e.src == vsx7::Source::Host);
       }
     CHECK(hostEvents == 1);
 
     // The core-command path on a second instance.
-    vdx::Command c;
-    c.src = vdx::Source::Programmer;
+    vsx7::Command c;
+    c.src = vsx7::Source::Programmer;
     switch (info.kind) {
       case HostKind::Voice:
-        c.type = vdx::CmdType::SetVoiceParam;
+        c.type = vsx7::CmdType::SetVoiceParam;
         c.a = info.index;
         c.b = v;
         break;
       case HostKind::OpSwitch:
         refMask = v ? (refMask | (1 << info.bit)) : (refMask & ~(1 << info.bit));
-        c.type = vdx::CmdType::SetVoiceParam;
+        c.type = vsx7::CmdType::SetVoiceParam;
         c.a = params::kOpMask;
         c.b = refMask;
         break;
       case HostKind::Function:
-        c.type = vdx::CmdType::SetFunctionParam;
+        c.type = vsx7::CmdType::SetFunctionParam;
         c.a = info.index;
         c.b = v;
         break;
       case HostKind::AssignBit: {
         int& a = refAssign[(info.index - params::kFnWheelAssign) / 2];
         a = v ? (a | (1 << info.bit)) : (a & ~(1 << info.bit));
-        c.type = vdx::CmdType::SetFunctionParam;
+        c.type = vsx7::CmdType::SetFunctionParam;
         c.a = info.index;
         c.b = a;
         break;
       }
       case HostKind::MasterTune:
-        c.type = vdx::CmdType::SetGlobal;
-        c.a = int(vdx::Global::MasterTune);
+        c.type = vsx7::CmdType::SetGlobal;
+        c.a = int(vsx7::Global::MasterTune);
         c.b = v;
         break;
     }
@@ -584,16 +584,16 @@ double noteRms(Rig& r, int channel) {
 TEST_CASE("AC-M1.1 plugin: receive channel 3 with omni off plays only channel 3; omni on plays both") {
   SECTION("omni off") {
     Rig r;
-    r.post(vdx::CmdType::SetGlobal, vdx::Source::Programmer, int(vdx::Global::MidiChannel), 3);
-    r.post(vdx::CmdType::SetGlobal, vdx::Source::Programmer, int(vdx::Global::Omni), 0);
+    r.post(vsx7::CmdType::SetGlobal, vsx7::Source::Programmer, int(vsx7::Global::MidiChannel), 3);
+    r.post(vsx7::CmdType::SetGlobal, vsx7::Source::Programmer, int(vsx7::Global::Omni), 0);
     r.settle();
     CHECK(noteRms(r, 1) < 1e-6);
     CHECK(noteRms(r, 3) > 1e-3);
   }
   SECTION("omni on") {
     Rig r;
-    r.post(vdx::CmdType::SetGlobal, vdx::Source::Programmer, int(vdx::Global::MidiChannel), 3);
-    r.post(vdx::CmdType::SetGlobal, vdx::Source::Programmer, int(vdx::Global::Omni), 1);
+    r.post(vsx7::CmdType::SetGlobal, vsx7::Source::Programmer, int(vsx7::Global::MidiChannel), 3);
+    r.post(vsx7::CmdType::SetGlobal, vsx7::Source::Programmer, int(vsx7::Global::Omni), 1);
     r.settle();
     CHECK(noteRms(r, 1) > 1e-3);
     CHECK(noteRms(r, 3) > 1e-3);
@@ -605,16 +605,16 @@ TEST_CASE("AC-M1.1 plugin: receive channel 3 with omni off plays only channel 3;
 TEST_CASE("AC-K2.2 plugin: computer keyboard play defaults to off; a restored state overrides it") {
   auto keyboardPlay = [](Rig& r) {
     r.events.clear();
-    r.post(vdx::CmdType::RequestSnapshot, vdx::Source::Internal);
+    r.post(vsx7::CmdType::RequestSnapshot, vsx7::Source::Internal);
     r.block();
     r.drain();
     int v = -1;
     for (const auto& e : r.events)
-      if (e.type == vdx::EvType::SettingValue && e.a == int(vdx::SettingId::KeyboardPlay)) v = e.b;
+      if (e.type == vsx7::EvType::SettingValue && e.a == int(vsx7::SettingId::KeyboardPlay)) v = e.b;
     return v;
   };
   {
-    VdxProcessor fresh;  // a host saving before any audio has run
+    Vsx7Processor fresh;  // a host saving before any audio has run
     juce::MemoryBlock saved;
     fresh.getStateInformation(saved);
     Rig probe;
@@ -625,7 +625,7 @@ TEST_CASE("AC-K2.2 plugin: computer keyboard play defaults to off; a restored st
   Rig a;
   a.settle();
   CHECK(keyboardPlay(a) == 0);
-  a.post(vdx::CmdType::SetSetting, vdx::Source::Programmer, int(vdx::SettingId::KeyboardPlay), 1);
+  a.post(vsx7::CmdType::SetSetting, vsx7::Source::Programmer, int(vsx7::SettingId::KeyboardPlay), 1);
   a.settle();
   juce::MemoryBlock blob;
   a.p->getStateInformation(blob);

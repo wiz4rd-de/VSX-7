@@ -19,7 +19,7 @@ const fake = new FakeBackend({
   cartridge: q.get('crt') !== '0',
 });
 if (q.get('zoom')) fake.settings.zoom = Number(q.get('zoom'));
-if (q.get('fatal')) showFatalError('VDX needs to be opened from http://localhost:5173 (cross-origin isolation is off).');
+if (q.get('fatal')) showFatalError('VSX-7 needs to be opened from http://localhost:5173 (cross-origin isolation is off).');
 boot();
 setBackend(fake);
 if (q.get('start')) void showStartCard();

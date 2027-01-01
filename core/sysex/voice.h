@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace vdx::sysex {
+namespace vsx7::sysex {
 
 constexpr int kVoiceBytes = 155;        // unpacked voice, indices 0..154
 constexpr int kPackedVoiceBytes = 128;  // packed voice (§4.6)
@@ -59,4 +59,4 @@ void packedName(const uint8_t* packed128, char* out10);
 // Carrier operators of an algorithm 0..31 (MSFA FmAlgorithm table): bit op-1.
 uint8_t carrierMask(int algorithm);
 
-}  // namespace vdx::sysex
+}  // namespace vsx7::sysex

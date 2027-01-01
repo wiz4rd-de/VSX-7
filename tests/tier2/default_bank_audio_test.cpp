@@ -6,7 +6,7 @@
 #include "rig.h"
 
 using namespace rig;
-using namespace vdx;
+using namespace vsx7;
 
 TEST_CASE("AC-D7.1 every default voice is audible at note 60 velocity 100 (peak > -60 dBFS)", "[engine]") {
   for (int slot = 1; slot <= 32; ++slot) {

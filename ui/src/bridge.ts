@@ -2,8 +2,8 @@
 // this module. A Backend carries JSON-shaped commands to the core (or shell)
 // and delivers event batches back; the JUCE backend is built in, the web glue
 // installs the WASM backend with setBackend().
-import type { Command, VdxEvent } from './protocol';
-import { store, type VdxStore } from './store.svelte';
+import type { Command, Vsx7Event } from './protocol';
+import { store, type Vsx7Store } from './store.svelte';
 
 export type BackendKind = 'juce' | 'wasm' | 'test';
 
@@ -13,12 +13,12 @@ export interface Backend {
   /** Sends one command (UI → core / shell). Must not throw. */
   send(cmd: Command): void;
   /** Registers the single event consumer; `cb` receives each batch in order. */
-  onEvents(cb: (events: VdxEvent[]) => void): void;
+  onEvents(cb: (events: Vsx7Event[]) => void): void;
 }
 
 let backend: Backend | null = null;
 const queued: Command[] = [];
-let target: VdxStore = store;
+let target: Vsx7Store = store;
 
 /** The connected backend, or null before setBackend(). */
 export function currentBackend(): Backend | null {
@@ -29,7 +29,7 @@ export function currentBackend(): Backend | null {
  * Connects a backend: events go to the store, `{t:'snapshot'}` is sent first
  * (R-S5), then every command queued before the connection.
  */
-export function setBackend(b: Backend, s: VdxStore = store): void {
+export function setBackend(b: Backend, s: Vsx7Store = store): void {
   backend = b;
   target = s;
   b.onEvents((events) => target.apply(events));
@@ -122,8 +122,8 @@ interface JuceWindow {
   };
 }
 
-/** Parses a `vdxEvents` payload (a JSON array string, or an already-parsed array). */
-export function parseEventPayload(payload: unknown): VdxEvent[] {
+/** Parses a `vsx7Events` payload (a JSON array string, or an already-parsed array). */
+export function parseEventPayload(payload: unknown): Vsx7Event[] {
   let value = payload;
   if (typeof value === 'string') {
     try {
@@ -132,13 +132,13 @@ export function parseEventPayload(payload: unknown): VdxEvent[] {
       return [];
     }
   }
-  return Array.isArray(value) ? (value as VdxEvent[]) : [];
+  return Array.isArray(value) ? (value as Vsx7Event[]) : [];
 }
 
 /**
  * JUCE 9 WebBrowserComponent native integration: the native function
- * `vdxCommand` takes one JSON string; the event `vdxEvents` carries a JSON
- * array string. A non-empty return value of `vdxCommand` (immediate replies
+ * `vsx7Command` takes one JSON string; the event `vsx7Events` carries a JSON
+ * array string. A non-empty return value of `vsx7Command` (immediate replies
  * such as the `import` result) arrives as `__juce__complete` and is delivered
  * like an event batch. Returns null outside a JUCE web view.
  */
@@ -146,7 +146,7 @@ export function createJuceBackend(win: unknown = globalThis): Backend | null {
   const juce = (win as JuceWindow).__JUCE__;
   const nativeBackend = juce?.backend;
   const functions = juce?.initialisationData?.__juce__functions ?? [];
-  if (!nativeBackend || !functions.includes('vdxCommand')) return null;
+  if (!nativeBackend || !functions.includes('vsx7Command')) return null;
   let resultId = 0;
   const awaiting = new Set<number>();
   return {
@@ -156,13 +156,13 @@ export function createJuceBackend(win: unknown = globalThis): Backend | null {
       awaiting.add(id);
       if (awaiting.size > 4096) awaiting.delete(awaiting.values().next().value as number);
       nativeBackend.emitEvent('__juce__invoke', {
-        name: 'vdxCommand',
+        name: 'vsx7Command',
         params: [JSON.stringify(cmd)],
         resultId: id,
       });
     },
     onEvents(cb) {
-      nativeBackend.addEventListener('vdxEvents', (payload) => cb(parseEventPayload(payload)));
+      nativeBackend.addEventListener('vsx7Events', (payload) => cb(parseEventPayload(payload)));
       nativeBackend.addEventListener('__juce__complete', (payload) => {
         const p = payload as { promiseId?: number; result?: unknown } | null;
         if (!p || typeof p.promiseId !== 'number' || !awaiting.delete(p.promiseId)) return;

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version (X.Y.Z; must equal project(VDX VERSION) and the plugin VERSION)
+        description: Version (X.Y.Z; must equal project(VSX7 VERSION) and the plugin VERSION)
         required: true
       prerelease:
         description: Mark as a pre-release
@@ -40,7 +40,7 @@ jobs:
         run: |
           [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Release from main only (got $GITHUB_REF)"; exit 1; }
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must be X.Y.Z (got $VERSION)"; exit 1; }
-          root=$(sed -nE 's/^project\(VDX VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          root=$(sed -nE 's/^project\(VSX7 VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
           plugin=$(sed -nE 's/^ +VERSION +([0-9.]+)$/\1/p' plugin/CMakeLists.txt)
           if [[ "$root" != "$VERSION" || "$plugin" != "$VERSION" ]]; then
             echo "::error::$VERSION does not match CMakeLists.txt ($root) and plugin/CMakeLists.txt ($plugin)"; exit 1
@@ -69,7 +69,7 @@ jobs:
             configure: -G Ninja -DCMAKE_BUILD_TYPE=Release
     runs-on: ${{ matrix.os }}
     env:
-      ART: build/plugin/VDX_artefacts/Release
+      ART: build/plugin/VSX7_artefacts/Release
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,13 +106,13 @@ jobs:
           echo "PLUGINVAL=$RUNNER_TEMP/pv/$exe" >> "$GITHUB_ENV"
       - name: Configure
         shell: bash
-        run: cmake -S . -B build ${{ matrix.configure }} -DVDX_BUILD_PLUGIN=ON -DVDX_BUILD_TESTS=OFF
+        run: cmake -S . -B build ${{ matrix.configure }} -DVSX7_BUILD_PLUGIN=ON -DVSX7_BUILD_TESTS=OFF
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Universal binary (macOS)
         if: runner.os == 'macOS'
         run: |
-          archs=$(lipo -archs "$ART/Standalone/VDX.app/Contents/MacOS/VDX")
+          archs=$(lipo -archs "$ART/Standalone/VSX-7.app/Contents/MacOS/VSX-7")
           [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || { echo "::error::not universal: $archs"; exit 1; }
       - name: Licence notices into the bundles
         shell: bash
@@ -162,19 +162,19 @@ jobs:
         run: tools/package/linux.sh "$ART" "$VERSION" dist
       - name: Smoke test — pluginval strictness 5 on the packaged VST3 (macOS)
         if: runner.os == 'macOS'
-        run: '"$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$ART/VST3/VDX.vst3"'
+        run: '"$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"'
       - name: Smoke test — pluginval strictness 5 on the packaged VST3 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: '& $env:PLUGINVAL --strictness-level 5 --validate-in-process --validate "$env:ART/VST3/VDX.vst3"'
+        run: '& $env:PLUGINVAL --strictness-level 5 --validate-in-process --validate "$env:ART/VST3/VSX-7.vst3"'
       - name: Smoke test — pluginval strictness 5 on the packaged VST3 (xvfb)
         if: runner.os == 'Linux'
-        run: xvfb-run -a "$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$ART/VST3/VDX.vst3"
+        run: xvfb-run -a "$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"
       - name: Smoke test — pluginval strictness 5 on the packaged AU (macOS)
         if: runner.os == 'macOS'
         run: |
-          au="$HOME/Library/Audio/Plug-Ins/Components/VDX.component"
-          rm -rf "$au" && ditto "$ART/AU/VDX.component" "$au"
+          au="$HOME/Library/Audio/Plug-Ins/Components/VSX-7.component"
+          rm -rf "$au" && ditto "$ART/AU/VSX-7.component" "$au"
           killall -9 AudioComponentRegistrar || true
           "$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$au"
       - uses: actions/upload-artifact@v4
@@ -204,18 +204,18 @@ jobs:
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           cat > notes.md <<EOF
-          VDX $VERSION: standalone app and plugins for macOS 13+ (universal: Standalone, VST3, AU), Windows 10 22H2+/11 x64 (Standalone, VST3) and Ubuntu 24.04 x64 (Standalone, VST3).
+          VSX-7 $VERSION: standalone app and plugins for macOS 13+ (universal: Standalone, VST3, AU), Windows 10 22H2+/11 x64 (Standalone, VST3) and Ubuntu 24.04 x64 (Standalone, VST3).
 
           | File | Contents |
           | --- | --- |
-          | \`VDX-$VERSION-macOS.pkg\` | Installer: app, VST3, AU |
-          | \`VDX-$VERSION-Windows-x64-Setup.exe\` | Installer: app, VST3 |
-          | \`VDX-$VERSION-Windows-x64.zip\` | The same files, to copy by hand |
-          | \`VDX-$VERSION-Linux-x64.tar.gz\` | App and VST3, with INSTALL.txt |
+          | \`VSX-7-$VERSION-macOS.pkg\` | Installer: app, VST3, AU |
+          | \`VSX-7-$VERSION-Windows-x64-Setup.exe\` | Installer: app, VST3 |
+          | \`VSX-7-$VERSION-Windows-x64.zip\` | The same files, to copy by hand |
+          | \`VSX-7-$VERSION-Linux-x64.tar.gz\` | App and VST3, with INSTALL.txt |
           | \`SHA256SUMS\` | Checksums |
 
           **These builds are not code-signed.** macOS blocks the installer the first time and Windows SmartScreen warns; [Install a release](https://github.com/${GITHUB_REPOSITORY}/blob/main/README.md#install-a-release) has the steps.
           EOF
-          flags=(--draft --target "$GITHUB_SHA" --title "VDX $VERSION" --notes-file notes.md)
+          flags=(--draft --target "$GITHUB_SHA" --title "VSX-7 $VERSION" --notes-file notes.md)
           [[ "$PRERELEASE" == true ]] && flags+=(--prerelease)
           gh release create "v$VERSION" dist/* "${flags[@]}" --repo "$GITHUB_REPOSITORY"

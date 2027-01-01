@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 enum class HostKind : uint8_t {
   Voice,       // voice parameter `index` 0..144
@@ -57,4 +57,4 @@ std::string hostValueString(int hostIndex, int value, const int* hostValues);
 // trimmed), else the number in `text`, clamped to the range.
 int hostValueFromString(int hostIndex, const std::string& text, const int* hostValues);
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

@@ -10,9 +10,9 @@
 #include "sysex/state.h"
 #include "sysex/sysex.h"
 #include "sysex/voice.h"
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 namespace {
 
@@ -22,7 +22,7 @@ constexpr int kMidiOutBytes = 16384;
 constexpr uint32_t kIdleAfterMs = 200;  // no processBlock for longer -> idle pump
 constexpr int kIdlePeriodMs = 10;
 
-std::string eventText(const vdx::Event& e) {
+std::string eventText(const vsx7::Event& e) {
   size_t n = 0;
   while (n < sizeof e.text && e.text[n] != 0) ++n;
   return std::string(e.text, n);
@@ -58,9 +58,9 @@ int messageLength(const uint8_t* p, int avail) {
 
 // Keeps the core alive in the standalone when no audio device is running
 // (no processBlock for > 200 ms): renders silent blocks into scratch memory.
-class VdxProcessor::IdlePump final : public juce::HighResolutionTimer {
+class Vsx7Processor::IdlePump final : public juce::HighResolutionTimer {
  public:
-  explicit IdlePump(VdxProcessor& p) : p_(p) {}
+  explicit IdlePump(Vsx7Processor& p) : p_(p) {}
   ~IdlePump() override { stopTimer(); }
   void hiResTimerCallback() override {
     const uint32_t now = juce::Time::getMillisecondCounter();
@@ -73,18 +73,18 @@ class VdxProcessor::IdlePump final : public juce::HighResolutionTimer {
   }
 
  private:
-  VdxProcessor& p_;
+  Vsx7Processor& p_;
 };
 
 // ==== construction ===========================================================
 
-VdxProcessor::VdxProcessor()
+Vsx7Processor::Vsx7Processor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       standalone_(wrapperType == wrapperType_Standalone),
-      instrument_(std::make_unique<vdx::Instrument>(48000.0, 512)),
+      instrument_(std::make_unique<vsx7::Instrument>(48000.0, 512)),
       scratch_(size_t(kScratchSamples), 0.f),
       midiOut_(size_t(kMidiOutBytes), 0) {
-  bridge_ = std::make_unique<vdx::bridge::Bridge>(*instrument_);
+  bridge_ = std::make_unique<vsx7::bridge::Bridge>(*instrument_);
   for (auto& e : echo_) e.store(kNoEcho, std::memory_order_relaxed);
 
   const auto& table = hostParams();
@@ -127,30 +127,30 @@ VdxProcessor::VdxProcessor()
 
   for (int s = 0; s < 32; ++s) {
     char name[10];
-    vdx::sysex::packedName(vdx::sysex::defaultBankPacked() + s * vdx::sysex::kPackedVoiceBytes, name);
+    vsx7::sysex::packedName(vsx7::sysex::defaultBankPacked() + s * vsx7::sysex::kPackedVoiceBytes, name);
     programNames_[size_t(s)] = trimmedName(name);
   }
 
   if (!standalone_) {
     // §4.4: computer keyboard play defaults to off in the plugin. Applied
     // before any audio thread exists; a later setStateInformation overrides it.
-    vdx::Command c;
-    c.type = vdx::CmdType::SetSetting;
-    c.src = vdx::Source::State;
-    c.a = int(vdx::SettingId::KeyboardPlay);
+    vsx7::Command c;
+    c.type = vsx7::CmdType::SetSetting;
+    c.src = vsx7::Source::State;
+    c.a = int(vsx7::SettingId::KeyboardPlay);
     c.b = 0;
     instrument_->applyNow(c);
     // The saved-state snapshot is republished by render(): one silent block
     // makes a host save before any audio has run already hold this default.
-    renderSilent(vdx::kBlock);
+    renderSilent(vsx7::kBlock);
   }
 
   if (standalone_) {
     // F-1: load state.bin (or first-run state) before the window opens.
-    persistence_ = std::make_unique<vdx::shell::Persistence>();
+    persistence_ = std::make_unique<vsx7::shell::Persistence>();
     std::vector<uint8_t> blob;
     if (persistence_->load(blob)) {
-      vdx::StateBlob b;
+      vsx7::StateBlob b;
       b.bytes = std::move(blob);
       instrument_->loadState(b);
     }
@@ -162,22 +162,22 @@ VdxProcessor::VdxProcessor()
   startTimerHz(60);
 }
 
-VdxProcessor::~VdxProcessor() {
+Vsx7Processor::~Vsx7Processor() {
   stopTimer();
   pump_.reset();
   chooser_.reset();
 }
 
-juce::AudioProcessorEditor* VdxProcessor::createEditor() { return new VdxEditor(*this); }
+juce::AudioProcessorEditor* Vsx7Processor::createEditor() { return new Vsx7Editor(*this); }
 
 // ==== audio thread ===========================================================
 
-int VdxProcessor::hostValue(int i) const {
+int Vsx7Processor::hostValue(int i) const {
   if (auto* n = ints_[size_t(i)]) return n->get();
   return bools_[size_t(i)]->get() ? 1 : 0;
 }
 
-void VdxProcessor::prepareToPlay(double sampleRate, int maximumExpectedSamplesPerBlock) {
+void Vsx7Processor::prepareToPlay(double sampleRate, int maximumExpectedSamplesPerBlock) {
   if (standalone_)
     while (busy_.exchange(true, std::memory_order_acquire)) std::this_thread::yield();
   instrument_->prepare(sampleRate, juce::jmax(1, maximumExpectedSamplesPerBlock));
@@ -188,14 +188,14 @@ void VdxProcessor::prepareToPlay(double sampleRate, int maximumExpectedSamplesPe
   }
 }
 
-bool VdxProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
+bool Vsx7Processor::isBusesLayoutSupported(const BusesLayout& layouts) const {
   for (const auto& in : layouts.inputBuses)
     if (!in.isDisabled()) return false;
   const auto out = layouts.getMainOutputChannelSet();
   return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
 }
 
-void VdxProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
+void Vsx7Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
   const int n = buffer.getNumSamples();
   if (standalone_) {
     lastProcessMs_.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
@@ -221,10 +221,10 @@ void VdxProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuff
   collectMidiOut(&midi);
 
   if (keyboardDefaultPending_.exchange(false, std::memory_order_acq_rel)) {
-    vdx::Command c;
-    c.type = vdx::CmdType::SetSetting;
-    c.src = vdx::Source::State;
-    c.a = int(vdx::SettingId::KeyboardPlay);
+    vsx7::Command c;
+    c.type = vsx7::CmdType::SetSetting;
+    c.src = vsx7::Source::State;
+    c.a = int(vsx7::SettingId::KeyboardPlay);
     c.b = 0;
     instrument_->applyNow(c);
   }
@@ -232,21 +232,21 @@ void VdxProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuff
   if (standalone_) busy_.store(false, std::memory_order_release);
 }
 
-void VdxProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
+void Vsx7Processor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
   processBlock(buffer, midi);
   buffer.clear();
   midi.clear();
 }
 
-void VdxProcessor::beginBlock() { applyHostChanges(); }
+void Vsx7Processor::beginBlock() { applyHostChanges(); }
 
-void VdxProcessor::applyHostChanges() {
+void Vsx7Processor::applyHostChanges() {
   // Host program first, so host parameter values written in the same block win.
   const int program = pendingProgram_.exchange(-1, std::memory_order_acq_rel);
   if (program >= 0) {
-    vdx::Command c;
-    c.type = vdx::CmdType::ProgramChange;
-    c.src = vdx::Source::Midi;  // acts as MIDI program change; reported back to the host (R-S4)
+    vsx7::Command c;
+    c.type = vsx7::CmdType::ProgramChange;
+    c.src = vsx7::Source::Midi;  // acts as MIDI program change; reported back to the host (R-S4)
     c.a = program;
     instrument_->applyNow(c);
     srcBank_.store(0);
@@ -263,58 +263,58 @@ void VdxProcessor::applyHostChanges() {
     const int echoed = echo_[size_t(i)].exchange(kNoEcho, std::memory_order_acq_rel);
     if (echoed == v) continue;  // the plugin's own report (R-S4): never applied again
     const HostParamInfo& info = table[size_t(i)];
-    vdx::Command c;
-    c.src = vdx::Source::Host;
+    vsx7::Command c;
+    c.src = vsx7::Source::Host;
     switch (info.kind) {
       case HostKind::Voice:
-        c.type = vdx::CmdType::SetVoiceParam;
+        c.type = vsx7::CmdType::SetVoiceParam;
         c.a = info.index;
         c.b = v;
         instrument_->applyNow(c);
         break;
       case HostKind::Function:
-        c.type = vdx::CmdType::SetFunctionParam;
+        c.type = vsx7::CmdType::SetFunctionParam;
         c.a = info.index;
         c.b = v;
         instrument_->applyNow(c);
         break;
       case HostKind::MasterTune:
-        c.type = vdx::CmdType::SetGlobal;
-        c.a = int(vdx::Global::MasterTune);
+        c.type = vsx7::CmdType::SetGlobal;
+        c.a = int(vsx7::Global::MasterTune);
         c.b = v;
         instrument_->applyNow(c);
         break;
       case HostKind::OpSwitch: maskChanged = true; break;
-      case HostKind::AssignBit: assignChanged[(info.index - vdx::params::kFnWheelAssign) / 2] = true; break;
+      case HostKind::AssignBit: assignChanged[(info.index - vsx7::params::kFnWheelAssign) / 2] = true; break;
     }
   }
   if (maskChanged) {
     int mask = 0;
     for (int op = 1; op <= 6; ++op)
       if (hostValue(hostIndexOfOpSwitch(op))) mask |= 1 << (6 - op);  // bit 5 = OP1 … bit 0 = OP6
-    vdx::Command c;
-    c.type = vdx::CmdType::SetVoiceParam;
-    c.src = vdx::Source::Host;
-    c.a = vdx::params::kOpMask;
+    vsx7::Command c;
+    c.type = vsx7::CmdType::SetVoiceParam;
+    c.src = vsx7::Source::Host;
+    c.a = vsx7::params::kOpMask;
     c.b = mask;
     instrument_->applyNow(c);
   }
   for (int s = 0; s < 4; ++s) {
     if (!assignChanged[s]) continue;
-    const int fn = vdx::params::kFnWheelAssign + 2 * s;
+    const int fn = vsx7::params::kFnWheelAssign + 2 * s;
     int value = 0;
     for (int b = 0; b < 3; ++b)
       if (hostValue(hostIndexOfAssignBit(fn, b))) value |= 1 << b;
-    vdx::Command c;
-    c.type = vdx::CmdType::SetFunctionParam;
-    c.src = vdx::Source::Host;
+    vsx7::Command c;
+    c.type = vsx7::CmdType::SetFunctionParam;
+    c.src = vsx7::Source::Host;
     c.a = fn;
     c.b = value;
     instrument_->applyNow(c);
   }
 }
 
-void VdxProcessor::renderSilent(int numSamples) {
+void Vsx7Processor::renderSilent(int numSamples) {
   while (numSamples > 0) {
     const int k = juce::jmin(numSamples, int(scratch_.size()));
     instrument_->render(scratch_.data(), nullptr, k);
@@ -322,7 +322,7 @@ void VdxProcessor::renderSilent(int numSamples) {
   }
 }
 
-void VdxProcessor::collectMidiOut(juce::MidiBuffer* out) {
+void Vsx7Processor::collectMidiOut(juce::MidiBuffer* out) {
   for (int round = 0; round < 8; ++round) {
     const int len = instrument_->readMidiOut(midiOut_.data(), int(midiOut_.size()));
     if (len <= 0) break;
@@ -342,47 +342,47 @@ void VdxProcessor::collectMidiOut(juce::MidiBuffer* out) {
 
 // ==== programs and state =====================================================
 
-int VdxProcessor::getCurrentProgram() {
+int Vsx7Processor::getCurrentProgram() {
   const int pending = pendingProgram_.load(std::memory_order_acquire);
   if (pending >= 0) return pending;
   const int slot = srcSlot_.load();
-  return srcBank_.load() == vdx::kBankInt && slot >= 1 && slot <= 32 ? slot - 1 : 0;
+  return srcBank_.load() == vsx7::kBankInt && slot >= 1 && slot <= 32 ? slot - 1 : 0;
 }
 
-void VdxProcessor::setCurrentProgram(int index) {
+void Vsx7Processor::setCurrentProgram(int index) {
   // Applied by the audio thread at the start of the next block (any calling thread).
   if (index >= 0 && index < 32) pendingProgram_.store(index, std::memory_order_release);
 }
 
-const juce::String VdxProcessor::getProgramName(int index) {
+const juce::String Vsx7Processor::getProgramName(int index) {
   if (index < 0 || index >= 32) return {};
   const juce::ScopedLock sl(namesLock_);
   return programNames_[size_t(index)];
 }
 
-void VdxProcessor::getStateInformation(juce::MemoryBlock& destData) {
-  vdx::StateBlob b;
+void Vsx7Processor::getStateInformation(juce::MemoryBlock& destData) {
+  vsx7::StateBlob b;
   instrument_->saveState(b);
   destData.replaceAll(b.bytes.data(), b.bytes.size());
 }
 
-void VdxProcessor::setStateInformation(const void* data, int sizeInBytes) {
-  vdx::StateBlob b;
+void Vsx7Processor::setStateInformation(const void* data, int sizeInBytes) {
+  vsx7::StateBlob b;
   if (data != nullptr && sizeInBytes > 0) {
     const auto* p = static_cast<const uint8_t*>(data);
     b.bytes.assign(p, p + sizeInBytes);
   }
-  const auto r = vdx::state::validate(b.bytes.data(), b.bytes.size());
+  const auto r = vsx7::state::validate(b.bytes.data(), b.bytes.size());
   instrument_->loadState(b);
   // An empty or unusable blob gives first-run state: keep the plugin default.
-  if (!standalone_ && r != vdx::state::ReadResult::Ok && r != vdx::state::ReadResult::Newer)
+  if (!standalone_ && r != vsx7::state::ReadResult::Ok && r != vsx7::state::ReadResult::Newer)
     keyboardDefaultPending_.store(true, std::memory_order_release);
 }
 
 // ==== message thread =========================================================
 
-void VdxProcessor::postCommand(vdx::CmdType type, vdx::Source src, int a, int b) {
-  vdx::Command c;
+void Vsx7Processor::postCommand(vsx7::CmdType type, vsx7::Source src, int a, int b) {
+  vsx7::Command c;
   c.type = type;
   c.src = src;
   c.a = a;
@@ -390,36 +390,36 @@ void VdxProcessor::postCommand(vdx::CmdType type, vdx::Source src, int a, int b)
   instrument_->post(c);
 }
 
-void VdxProcessor::reportToHost(int hostIndex, int value) {
+void Vsx7Processor::reportToHost(int hostIndex, int value) {
   if (hostIndex < 0) return;
   pendingReport_[size_t(hostIndex)] = value;
   hasPendingReport_[size_t(hostIndex)] = true;
 }
 
-void VdxProcessor::drainCoreEvents() {
-  using vdx::EvType;
+void Vsx7Processor::drainCoreEvents() {
+  using vsx7::EvType;
   // The host learns the current program once at start (AU: present preset).
   bool programListChanged = !programReported_;
   programReported_ = true;
   std::string batch;
-  vdx::Event e;
+  vsx7::Event e;
   while (instrument_->pollEvent(e)) {
     if (e.type == EvType::ExportData) {
       std::vector<uint8_t> bytes(e.len);
       const int n = instrument_->readPayload(e, bytes.data(), int(bytes.size()));
       bytes.resize(size_t(juce::jmax(0, n)));
       if (eventObserver) eventObserver(e);
-      exportFile(vdx::ExportKind(e.a), eventText(e), std::move(bytes));
+      exportFile(vsx7::ExportKind(e.a), eventText(e), std::move(bytes));
       continue;
     }
     if (e.slot != 0xFFFFFFFFu) instrument_->readPayload(e, nullptr, 0);
     if (eventObserver) eventObserver(e);
 
-    const bool fromHost = e.src == vdx::Source::Host;
+    const bool fromHost = e.src == vsx7::Source::Host;
     switch (e.type) {
       case EvType::VoiceParam:
         if (fromHost) break;
-        if (e.a == vdx::params::kOpMask) {
+        if (e.a == vsx7::params::kOpMask) {
           for (int op = 1; op <= 6; ++op) reportToHost(hostIndexOfOpSwitch(op), (e.b >> (6 - op)) & 1);
         } else {
           reportToHost(hostIndexOfVoice(e.a), e.b);
@@ -434,16 +434,16 @@ void VdxProcessor::drainCoreEvents() {
         }
         break;
       case EvType::GlobalValue:
-        if (!fromHost && e.a == int(vdx::Global::MasterTune)) reportToHost(hostIndexOfMasterTune(), e.b);
+        if (!fromHost && e.a == int(vsx7::Global::MasterTune)) reportToHost(hostIndexOfMasterTune(), e.b);
         break;
       case EvType::SettingValue:
-        if (e.a == int(vdx::SettingId::Zoom) && e.b != zoom_) {
+        if (e.a == int(vsx7::SettingId::Zoom) && e.b != zoom_) {
           zoom_ = e.b;
           if (editor_ != nullptr) editor_->zoomSettingChanged(zoom_);
         }
         break;
       case EvType::VoiceName:
-        if (e.a == vdx::kBankInt && e.b >= 1 && e.b <= 32) {
+        if (e.a == vsx7::kBankInt && e.b >= 1 && e.b <= 32) {
           const juce::String name = trimmedName(e.text);
           const juce::ScopedLock sl(namesLock_);
           if (programNames_[size_t(e.b - 1)] != name) {
@@ -465,7 +465,7 @@ void VdxProcessor::drainCoreEvents() {
       default: break;
     }
     if (editor_ != nullptr && uiAlive_) {
-      const std::string js = vdx::bridge::encodeEvent(e);
+      const std::string js = vsx7::bridge::encodeEvent(e);
       if (!js.empty()) {
         batch += batch.empty() ? "[" : ",";
         batch += js;
@@ -498,13 +498,13 @@ void VdxProcessor::drainCoreEvents() {
   const uint32_t dropped = instrument_->droppedEvents();
   if (dropped != droppedSeen_) {
     droppedSeen_ = dropped;
-    postCommand(vdx::CmdType::RequestSnapshot, vdx::Source::Internal);
+    postCommand(vsx7::CmdType::RequestSnapshot, vsx7::Source::Internal);
   }
 
   maybeSaveStandaloneState(false);
 }
 
-std::string VdxProcessor::envJson() const {
+std::string Vsx7Processor::envJson() const {
   std::string s = "{\"e\":\"env\",\"build\":";
   s += standalone_ ? "\"standalone\"" : "\"plugin\"";
   const bool midiOk = !standalone_ || !hooks_.midiOutputAvailable || hooks_.midiOutputAvailable();
@@ -517,23 +517,23 @@ std::string VdxProcessor::envJson() const {
   return s;
 }
 
-void VdxProcessor::sendEnvToUi() {
+void Vsx7Processor::sendEnvToUi() {
   if (uiAlive_) sendToUi("[" + envJson() + "]");
 }
 
-std::string VdxProcessor::handleUiCommand(const std::string& json) {
-  vdx::bridge::Json j;
-  if (!vdx::bridge::parseJson(json, j) || j.type != vdx::bridge::Json::Type::Object) return {};
+std::string Vsx7Processor::handleUiCommand(const std::string& json) {
+  vsx7::bridge::Json j;
+  if (!vsx7::bridge::parseJson(json, j) || j.type != vsx7::bridge::Json::Type::Object) return {};
   const std::string t = j.str("t");
   uiAlive_ = true;  // the page is loaded and talks to us
   if (t == "uiReady") {
     if (!splashStarted_) {  // F-1: the splash runs once per instance
       splashStarted_ = true;
-      postCommand(vdx::CmdType::StartSplash, vdx::Source::Internal);
+      postCommand(vsx7::CmdType::StartSplash, vsx7::Source::Internal);
     }
     std::string out = "[" + envJson();
     if (!lastSaveError_.empty())
-      out += ",{\"e\":\"notice\",\"code\":\"saveError\",\"text\":" + vdx::bridge::quote(lastSaveError_) + "}";
+      out += ",{\"e\":\"notice\",\"code\":\"saveError\",\"text\":" + vsx7::bridge::quote(lastSaveError_) + "}";
     return out + "]";
   }
   if (t == "pickFile") {
@@ -545,39 +545,39 @@ std::string VdxProcessor::handleUiCommand(const std::string& json) {
     return {};
   }
   if (t == "editorClosing") {
-    postCommand(vdx::CmdType::ReleaseAll, vdx::Source::Keyboard);
+    postCommand(vsx7::CmdType::ReleaseAll, vsx7::Source::Keyboard);
     uiAlive_ = false;  // the page is going away
     return {};
   }
-  if (vdx::bridge::Bridge::isShellCommand(t)) return {};  // midiSelect: web only
+  if (vsx7::bridge::Bridge::isShellCommand(t)) return {};  // midiSelect: web only
   const std::string reply = bridge_->handle(json);
   return reply == "[]" ? std::string() : reply;
 }
 
-void VdxProcessor::editorOpened(VdxEditor* editor) {
+void Vsx7Processor::editorOpened(Vsx7Editor* editor) {
   editor_ = editor;
   uiAlive_ = false;
 }
 
-void VdxProcessor::editorClosed(VdxEditor* editor) {
+void Vsx7Processor::editorClosed(Vsx7Editor* editor) {
   if (editor_ != editor) return;
   editor_ = nullptr;
   uiAlive_ = false;
   // F-15: closing the editor releases keyboard notes and centres the pitch wheel.
-  postCommand(vdx::CmdType::ReleaseAll, vdx::Source::Keyboard);
+  postCommand(vsx7::CmdType::ReleaseAll, vsx7::Source::Keyboard);
 }
 
-void VdxProcessor::pageNavigating() { uiAlive_ = false; }
+void Vsx7Processor::pageNavigating() { uiAlive_ = false; }
 
-void VdxProcessor::sendToUi(const std::string& jsonArray) {
+void Vsx7Processor::sendToUi(const std::string& jsonArray) {
   if (editor_ != nullptr && uiAlive_ && !jsonArray.empty()) editor_->sendEvents(jsonArray);
 }
 
-void VdxProcessor::sendNotice(const std::string& code, const std::string& text) {
-  sendToUi("[{\"e\":\"notice\",\"code\":" + vdx::bridge::quote(code) + ",\"text\":" + vdx::bridge::quote(text) + "}]");
+void Vsx7Processor::sendNotice(const std::string& code, const std::string& text) {
+  sendToUi("[{\"e\":\"notice\",\"code\":" + vsx7::bridge::quote(code) + ",\"text\":" + vsx7::bridge::quote(text) + "}]");
 }
 
-void VdxProcessor::pickFile() {
+void Vsx7Processor::pickFile() {
   if (chooserActive_) return;
   chooserActive_ = true;
   // The filter description (§5.7, R-L5); the native dialogs show it as the title.
@@ -591,7 +591,7 @@ void VdxProcessor::pickFile() {
                           std::vector<uint8_t> bytes;
                           // R-D4: files larger than 1 MiB are rejected; read at most one byte more.
                           if (auto in = f.createInputStream()) {
-                            const juce::int64 limit = juce::int64(vdx::sysex::kMaxFileBytes) + 1;
+                            const juce::int64 limit = juce::int64(vsx7::sysex::kMaxFileBytes) + 1;
                             const juce::int64 n = juce::jmin<juce::int64>(in->getTotalLength(), limit);
                             bytes.resize(size_t(juce::jmax<juce::int64>(0, n)));
                             if (!bytes.empty()) bytes.resize(size_t(juce::jmax(0, in->read(bytes.data(), int(bytes.size())))));
@@ -601,7 +601,7 @@ void VdxProcessor::pickFile() {
                         });
 }
 
-void VdxProcessor::exportFile(vdx::ExportKind kind, const std::string& name, std::vector<uint8_t> bytes) {
+void Vsx7Processor::exportFile(vsx7::ExportKind kind, const std::string& name, std::vector<uint8_t> bytes) {
   if (chooserActive_) return;  // one file dialog at a time
   chooserActive_ = true;
   const auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
@@ -616,32 +616,32 @@ void VdxProcessor::exportFile(vdx::ExportKind kind, const std::string& name, std
                           const bool ok = f.replaceWithData(data->data(), data->size());
                           if (ok) {
                             // F-12.5: exporting the cartridge clears its changed flag.
-                            if (kind == vdx::ExportKind::Cartridge)
-                              postCommand(vdx::CmdType::ClearCartridgeChanged, vdx::Source::BankManager);
+                            if (kind == vsx7::ExportKind::Cartridge)
+                              postCommand(vsx7::CmdType::ClearCartridgeChanged, vsx7::Source::BankManager);
                           } else if (standalone_) {
                             sendNotice("writeError", "Could not write " + f.getFullPathName().toStdString());
                           }
                         });
 }
 
-void VdxProcessor::maybeSaveStandaloneState(bool force) {
+void Vsx7Processor::maybeSaveStandaloneState(bool force) {
   if (!persistence_) return;
   const auto now = int64_t(juce::Time::getMillisecondCounter());
   if (!force && !persistence_->saveDue(now)) return;
-  vdx::StateBlob b;
+  vsx7::StateBlob b;
   instrument_->saveState(b);
-  const vdx::shell::SaveResult r = persistence_->save(b.bytes);
+  const vsx7::shell::SaveResult r = persistence_->save(b.bytes);
   if (r.ok) {
     lastSaveError_.clear();
   } else {
-    lastSaveError_ = r.error;  // F-15: VDX keeps running and shows the reason
+    lastSaveError_ = r.error;  // F-15: VSX-7 keeps running and shows the reason
     sendNotice("saveError", r.error);
   }
 }
 
-void VdxProcessor::saveStandaloneStateNow() { maybeSaveStandaloneState(true); }
+void Vsx7Processor::saveStandaloneStateNow() { maybeSaveStandaloneState(true); }
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin
 
 // JUCE entry point for every wrapper.
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new vdx::plugin::VdxProcessor(); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new vsx7::plugin::Vsx7Processor(); }

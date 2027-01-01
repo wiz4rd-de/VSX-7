@@ -7,7 +7,7 @@
 #           h:i=v           host automation of voice parameter i (no mode change, R-S2)
 #           p:i=v           programmer change of voice parameter i (F-3)
 #           f:n=v           host automation of function parameter n
-#           g:id=v          programmer change of panel global id (vdx::Global)
+#           g:id=v          programmer change of panel global id (vsx7::Global)
 #           d:x             data-entry slider at position x
 #           w:ms            wait (render) ms milliseconds
 #           crt             New cartridge (UNTITLED, 32 x INIT VOICE)
@@ -264,6 +264,6 @@ msg_not_ready         | CRT                       | "   NOT READY !  " | "INSERT
 msg_not_ready_fn      | FUNC 15 YES YES           | "   NOT READY !  " | "INSERT CARTRIDGE" | -
 msg_expires           | reject w:2100             | "INTERNAL VOICE  " | "INT 1 INIT VOICE" | -
 msg_dismissed         | reject EDIT               | "ALG 1 111111    " | "ALGORITHM SELECT" | -
-splash                | splash                    | "      VDX       " | " FM SYNTHESIZER " | -
+splash                | splash                    | "     VSX-7      " | " FM SYNTHESIZER " | -
 splash_then_play      | splash w:1600             | "INTERNAL VOICE  " | "INT 1 INIT VOICE" | -
-splash_ignores_panel  | splash EDIT FUNC 9        | "      VDX       " | " FM SYNTHESIZER " | -
+splash_ignores_panel  | splash EDIT FUNC 9        | "     VSX-7      " | " FM SYNTHESIZER " | -

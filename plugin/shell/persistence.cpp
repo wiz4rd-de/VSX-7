@@ -12,7 +12,7 @@
 #include "sysex/state.h"
 #include "sysex/sysex.h"
 
-namespace vdx::shell {
+namespace vsx7::shell {
 
 namespace fs = std::filesystem;
 
@@ -80,14 +80,14 @@ fs::path pathFromEnv(const char* name) {
 }  // namespace
 
 fs::path defaultStateDirectory() {
-  const fs::path overridden = pathFromEnv("VDX_STATE_DIR");
+  const fs::path overridden = pathFromEnv("VSX7_STATE_DIR");
   if (!overridden.empty()) return overridden;
 #if defined(_WIN32)
-  return pathFromEnv("APPDATA") / "VDX";
+  return pathFromEnv("APPDATA") / "VSX-7";
 #elif defined(__APPLE__)
-  return pathFromEnv("HOME") / "Library" / "Application Support" / "VDX";
+  return pathFromEnv("HOME") / "Library" / "Application Support" / "VSX-7";
 #else
-  return pathFromEnv("HOME") / ".config" / "VDX";
+  return pathFromEnv("HOME") / ".config" / "VSX-7";
 #endif
 }
 
@@ -149,4 +149,4 @@ SaveResult Persistence::save(const std::vector<uint8_t>& blob) {
   return res;
 }
 
-}  // namespace vdx::shell
+}  // namespace vsx7::shell

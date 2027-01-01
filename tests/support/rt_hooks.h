@@ -3,7 +3,7 @@
 // to stdout/stderr between begin() and end().
 #pragma once
 
-namespace vdxtest::rt {
+namespace vsx7test::rt {
 
 struct Counters {
   long allocs = 0;
@@ -16,4 +16,4 @@ Counters end();
 // Which probes this platform supports (for reporting).
 const char* coverage();
 
-}  // namespace vdxtest::rt
+}  // namespace vsx7test::rt

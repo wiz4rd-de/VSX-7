@@ -7,13 +7,13 @@
 #include "panel/format.h"
 #include "sysex/default_bank.h"
 #include "sysex/voice.h"
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 namespace {
 
-using namespace vdx::params;
+using namespace vsx7::params;
 
 struct FnDesc {
   int number;
@@ -171,4 +171,4 @@ int hostValueFromString(int hostIndex, const std::string& text, const int* hv) {
   return p.def;
 }
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

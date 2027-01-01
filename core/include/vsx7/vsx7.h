@@ -1,4 +1,4 @@
-// VDX — public API of vdx_core (SPEC §9.4).
+// VSX-7 — public API of vsx7_core (SPEC §9.4).
 // The Instrument signatures listed in §9.4 are binding; everything marked
 // "extension" is additional API used by the shells (plugin, standalone, web).
 #pragma once
@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-namespace vdx {
+namespace vsx7 {
 
 enum class EngineMode : uint8_t { MkI = 0, Modern = 1 };
 
@@ -65,7 +65,7 @@ enum class Global : int32_t {
 };
 
 // Settings (§4.4) that live in state. Engine/Dac/HostRate/ClassicVelocity map
-// onto vdx::Settings; the others are UI settings the core stores for the UI.
+// onto vsx7::Settings; the others are UI settings the core stores for the UI.
 enum class SettingId : int32_t {
   Engine = 0,          // 0 Mk I, 1 Modern
   Dac = 1,             // 0/1
@@ -235,4 +235,4 @@ class Instrument {
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace vdx
+}  // namespace vsx7

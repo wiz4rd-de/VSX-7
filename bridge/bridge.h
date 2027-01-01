@@ -1,4 +1,4 @@
-// vdx_bridge: the UI protocol (docs/PROTOCOL.md) on top of vdx::Instrument.
+// vsx7_bridge: the UI protocol (docs/PROTOCOL.md) on top of vsx7::Instrument.
 // Used by the desktop editor (message thread) and the WebAssembly module (main
 // thread). Not real-time code: it may allocate.
 #pragma once
@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
-namespace vdx::bridge {
+namespace vsx7::bridge {
 
 // Minimal JSON value for flat UI messages.
 struct Json {
@@ -107,4 +107,4 @@ class Bridge {
   int srcBank_ = 0, srcSlot_ = 1;
 };
 
-}  // namespace vdx::bridge
+}  // namespace vsx7::bridge

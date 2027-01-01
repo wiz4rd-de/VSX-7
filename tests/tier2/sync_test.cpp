@@ -11,8 +11,8 @@
 #include "sysex/sysex.h"
 
 using namespace rig;
-using namespace vdx;
-using namespace vdx::params;
+using namespace vsx7;
+using namespace vsx7::params;
 
 namespace {
 
@@ -189,53 +189,53 @@ TEST_CASE("AC-S1.1 four edit paths give one state (core command, front panel, Sy
 }
 
 TEST_CASE("AC-U4.1 core part: SelectOperator selects the operator without changing the mode", "[panel]") {
-  vdx::Instrument inst(48000.0, 512);
+  vsx7::Instrument inst(48000.0, 512);
   std::vector<float> l(512), r(512);
-  vdx::Command c;
-  c.type = vdx::CmdType::SelectOperator;
-  c.src = vdx::Source::Programmer;
+  vsx7::Command c;
+  c.type = vsx7::CmdType::SelectOperator;
+  c.src = vsx7::Source::Programmer;
   c.a = 4;
   inst.post(c);
   inst.render(l.data(), r.data(), 512);
   CHECK(inst.core().impl().selOp == 4);
-  CHECK(inst.core().impl().mode == vdx::kModePlay);
+  CHECK(inst.core().impl().mode == vsx7::kModePlay);
 }
 
 TEST_CASE("AC-P8.1 dependent display strings refresh without counting as parameter changes", "[panel]") {
-  vdx::Instrument inst(48000.0, 512);
+  vsx7::Instrument inst(48000.0, 512);
   std::vector<float> l(512), r(512);
   inst.render(l.data(), r.data(), 512);
-  vdx::Event e;
+  vsx7::Event e;
   while (inst.pollEvent(e)) {}
-  auto post = [&](vdx::CmdType t, int a, int b) {
-    vdx::Command c;
+  auto post = [&](vsx7::CmdType t, int a, int b) {
+    vsx7::Command c;
     c.type = t;
-    c.src = vdx::Source::Programmer;
+    c.src = vsx7::Source::Programmer;
     c.a = a;
     c.b = b;
     inst.post(c);
     inst.render(l.data(), r.data(), 512);
   };
-  const int mode = vdx::params::opParam(3, vdx::params::kOpMode);
-  const int coarse = vdx::params::opParam(3, vdx::params::kOpCoarse);
-  const int fine = vdx::params::opParam(3, vdx::params::kOpFine);
-  post(vdx::CmdType::SetVoiceParam, mode, 1);  // OP3 -> fixed
+  const int mode = vsx7::params::opParam(3, vsx7::params::kOpMode);
+  const int coarse = vsx7::params::opParam(3, vsx7::params::kOpCoarse);
+  const int fine = vsx7::params::opParam(3, vsx7::params::kOpFine);
+  post(vsx7::CmdType::SetVoiceParam, mode, 1);  // OP3 -> fixed
   int paramEvents = 0;
   std::string coarseText, fineText;
   while (inst.pollEvent(e)) {
-    if (e.type == vdx::EvType::VoiceParam) ++paramEvents;
-    if (e.type == vdx::EvType::ParamText && e.a == coarse) coarseText = e.text;
-    if (e.type == vdx::EvType::ParamText && e.a == fine) fineText = e.text;
+    if (e.type == vsx7::EvType::VoiceParam) ++paramEvents;
+    if (e.type == vsx7::EvType::ParamText && e.a == coarse) coarseText = e.text;
+    if (e.type == vsx7::EvType::ParamText && e.a == fine) fineText = e.text;
   }
   CHECK(paramEvents == 1);
   CHECK(coarseText == "10.00Hz");  // fixed, coarse 1 (& 3 = 1), fine 0
   CHECK(fineText == "10.00Hz");
-  post(vdx::CmdType::SetFunctionParam, vdx::params::kFnMono, 1);
+  post(vsx7::CmdType::SetFunctionParam, vsx7::params::kFnMono, 1);
   std::string porta;
   int fnEvents = 0;
   while (inst.pollEvent(e)) {
-    if (e.type == vdx::EvType::FunctionParam) ++fnEvents;
-    if (e.type == vdx::EvType::ParamText && e.c == 1 && e.a == vdx::params::kFnPortaMode) porta = e.text;
+    if (e.type == vsx7::EvType::FunctionParam) ++fnEvents;
+    if (e.type == vsx7::EvType::ParamText && e.c == 1 && e.a == vsx7::params::kFnPortaMode) porta = e.text;
   }
   CHECK(fnEvents == 1);
   CHECK(porta == "FINGERED PORTA");

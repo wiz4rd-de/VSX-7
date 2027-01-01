@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { disableIndexedDb, installMidiDouble, midiListening, refuseInternalRate, type MidiMode } from './doubles';
 
 export const PLAY_L1 = 'INTERNAL VOICE  ';
-export const SPLASH_L1 = '      VDX       ';
+export const SPLASH_L1 = '     VSX-7      ';
 export const SPLASH_L2 = ' FM SYNTHESIZER ';
 
 export interface OpenOptions {
@@ -108,13 +108,13 @@ export async function expectShown(page: Page, testid: string, value: string | Re
 
 /** Analyser RMS (dBFS) of the worklet output (test build). */
 export async function rms(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { __vdxTap?: { rmsDb(): number } }).__vdxTap?.rmsDb() ?? -999);
+  return page.evaluate(() => (window as unknown as { __vsx7Tap?: { rmsDb(): number } }).__vsx7Tap?.rmsDb() ?? -999);
 }
 
 /** Highest analyser RMS seen while sampling every 20 ms for `ms`. */
 export async function peakRms(page: Page, ms: number): Promise<number> {
   return page.evaluate(async (dur) => {
-    const tap = (window as unknown as { __vdxTap?: { rmsDb(): number } }).__vdxTap;
+    const tap = (window as unknown as { __vsx7Tap?: { rmsDb(): number } }).__vsx7Tap;
     let peak = -999;
     const end = performance.now() + dur;
     while (performance.now() < end) {

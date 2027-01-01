@@ -221,8 +221,8 @@ describe('Parameter mirror of params.h', () => {
     expect(INIT_OPERATOR[OP.MODE]).toBe(0);
   });
 
-  it('the TS mirror agrees with core/include/vdx/params.h', () => {
-    const h = readFileSync(resolve(__dirname, '../../core/include/vdx/params.h'), 'utf8');
+  it('the TS mirror agrees with core/include/vsx7/params.h', () => {
+    const h = readFileSync(resolve(__dirname, '../../core/include/vsx7/params.h'), 'utf8');
     const m = /kOpMax\[kOpBytes\]\s*=\s*\{([^}]*)\}/.exec(h);
     expect(m).not.toBeNull();
     const opMax = m![1].split(',').map((x) => Number(x.trim()));

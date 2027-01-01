@@ -11,7 +11,7 @@
 #include <pthread.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#define VDX_POSIX 1
+#define VSX7_POSIX 1
 #endif
 #if defined(__APPLE__)
 #include <malloc/malloc.h>
@@ -21,7 +21,7 @@ namespace {
 std::atomic<bool> g_on{false};
 std::atomic<long> g_allocs{0};
 std::atomic<long> g_locks{0};
-#if VDX_POSIX
+#if VSX7_POSIX
 int g_savedOut = -1, g_savedErr = -1;
 char g_logPath[256] = {};
 #endif
@@ -57,7 +57,7 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 #if defined(__APPLE__)
 // libmalloc's stack-logging hook sees every malloc/free in the process.
 extern "C" void (*malloc_logger)(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
-static void vdxMallocLogger(uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t) {
+static void vsx7MallocLogger(uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t) {
   if (type & 2u) countAlloc();  // MALLOC_LOG_TYPE_ALLOCATE
 }
 #endif
@@ -80,7 +80,7 @@ extern "C" void* realloc(void* p, size_t n) {
 }
 #endif
 
-#if VDX_POSIX
+#if VSX7_POSIX
 extern "C" int pthread_mutex_lock(pthread_mutex_t* m) {
   using Fn = int (*)(pthread_mutex_t*);
   static Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "pthread_mutex_lock"));
@@ -89,16 +89,16 @@ extern "C" int pthread_mutex_lock(pthread_mutex_t* m) {
 }
 #endif
 
-namespace vdxtest::rt {
+namespace vsx7test::rt {
 
 void begin() {
 #if defined(__APPLE__)
-  malloc_logger = vdxMallocLogger;
+  malloc_logger = vsx7MallocLogger;
 #endif
-#if VDX_POSIX
+#if VSX7_POSIX
   std::fflush(stdout);
   std::fflush(stderr);
-  std::snprintf(g_logPath, sizeof g_logPath, "/tmp/vdx_rt_log_%d.txt", int(getpid()));
+  std::snprintf(g_logPath, sizeof g_logPath, "/tmp/vsx7_rt_log_%d.txt", int(getpid()));
   const int fd = open(g_logPath, O_CREAT | O_TRUNC | O_WRONLY, 0600);
   g_savedOut = dup(1);
   g_savedErr = dup(2);
@@ -119,7 +119,7 @@ Counters end() {
 #if defined(__APPLE__)
   malloc_logger = nullptr;
 #endif
-#if VDX_POSIX
+#if VSX7_POSIX
   std::fflush(stdout);
   std::fflush(stderr);
   dup2(g_savedOut, 1);
@@ -143,4 +143,4 @@ const char* coverage() {
 #endif
 }
 
-}  // namespace vdxtest::rt
+}  // namespace vsx7test::rt

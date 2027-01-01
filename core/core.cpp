@@ -1,4 +1,4 @@
-// vdx::Core: API, command dispatch, first-run state and the state blob.
+// vsx7::Core: API, command dispatch, first-run state and the state blob.
 // The front-panel state machine lives in core/panel/*.cpp (see core_impl.h).
 #include "core.h"
 
@@ -10,7 +10,7 @@
 #include "sysex/state.h"
 #include "sysex/sysex.h"
 
-namespace vdx {
+namespace vsx7 {
 
 Core::Impl::Impl(EventSink& e, MidiOutSink& m) : ev(&e), out(&m) {
   firstRun();
@@ -265,4 +265,4 @@ fm::Engine& Core::engine() { return impl_->engine; }
 Core::Impl& Core::impl() { return *impl_; }
 const Core::Impl& Core::impl() const { return *impl_; }
 
-}  // namespace vdx
+}  // namespace vsx7

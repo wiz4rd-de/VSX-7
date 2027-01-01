@@ -8,10 +8,10 @@
 
 #include "engine_harness.h"
 
-using namespace vdx;
-using namespace vdx::fm;
-using namespace vdxtest;
-namespace P = vdx::params;
+using namespace vsx7;
+using namespace vsx7::fm;
+using namespace vsx7test;
+namespace P = vsx7::params;
 
 namespace {
 

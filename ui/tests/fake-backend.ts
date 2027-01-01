@@ -2,7 +2,7 @@
 // production code). It records every command, echoes parameter changes with
 // display strings, and can emit a plausible snapshot for visual checks.
 import type { Backend } from '../src/bridge';
-import type { BuildKind, Command, GlobalId, SettingId, VdxEvent } from '../src/protocol';
+import type { BuildKind, Command, GlobalId, SettingId, Vsx7Event } from '../src/protocol';
 import { G, OP, opParam, OP_BYTES, offsetOfIndex, voiceMax, functionMax } from '../src/params';
 
 const NOTES = ['C ', 'C#', 'D ', 'D#', 'E ', 'F ', 'F#', 'G ', 'G#', 'A ', 'A#', 'B '];
@@ -97,7 +97,7 @@ export class FakeBackend implements Backend {
   settings: Record<SettingId, number> = {
     engine: 0, dac: 1, hostRate: 0, classicVelocity: 0, keyboardPlay: 1, zoom: 0, opOrder: 0,
   };
-  private cb: ((events: VdxEvent[]) => void) | null = null;
+  private cb: ((events: Vsx7Event[]) => void) | null = null;
   private readonly opts: FakeOptions;
 
   constructor(opts: FakeOptions = {}) {
@@ -105,11 +105,11 @@ export class FakeBackend implements Backend {
     this.loadDemoVoice();
   }
 
-  onEvents(cb: (events: VdxEvent[]) => void): void {
+  onEvents(cb: (events: Vsx7Event[]) => void): void {
     this.cb = cb;
   }
 
-  emit(events: VdxEvent[]): void {
+  emit(events: Vsx7Event[]): void {
     if (!this.cb) return;
     const cb = this.cb;
     if (this.opts.sync) cb(events);
@@ -125,7 +125,7 @@ export class FakeBackend implements Backend {
       case 'setParam': {
         const v = Math.min(voiceMax(cmd.i), Math.max(0, cmd.v));
         this.params[cmd.i] = v;
-        const ev: VdxEvent[] = [{ e: 'param', i: cmd.i, v, s: fakeParamString(cmd.i, v), src: 'programmer' }];
+        const ev: Vsx7Event[] = [{ e: 'param', i: cmd.i, v, s: fakeParamString(cmd.i, v), src: 'programmer' }];
         if (cmd.i < 126) ev.push(this.opFreq(6 - Math.floor(cmd.i / OP_BYTES)));
         this.emit(ev);
         break;
@@ -152,7 +152,7 @@ export class FakeBackend implements Backend {
     return this.sent.filter((c): c is Extract<Command, { t: T }> => c.t === t);
   }
 
-  private opFreq(op: number): VdxEvent {
+  private opFreq(op: number): Vsx7Event {
     return {
       e: 'opFreq',
       op,
@@ -199,8 +199,8 @@ export class FakeBackend implements Backend {
     this.func[75] = 2;
   }
 
-  snapshot(): VdxEvent[] {
-    const ev: VdxEvent[] = [];
+  snapshot(): Vsx7Event[] {
+    const ev: Vsx7Event[] = [];
     const o = this.opts;
     ev.push({
       e: 'env',

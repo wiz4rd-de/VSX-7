@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <string>
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 struct EmbeddedFile {
   const char* path;  // "/index.html", "/assets/…"
@@ -21,4 +21,4 @@ const EmbeddedFile* findEmbeddedFile(const std::string& requestPath);
 // MIME type from the file extension.
 const char* mimeTypeFor(const std::string& path);
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

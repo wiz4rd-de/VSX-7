@@ -1,16 +1,16 @@
 # Licences
 
-VDX is a personal project owned by Marco Funk. Its own code is released under
+VSX-7 is a personal project owned by Marco Funk. Its own code is released under
 the MIT License (`LICENSE` in the repository root). The third-party components
 below keep their own licences and are not covered by it. Nothing under a copyleft licence
-is linked into or shipped with VDX (SPEC R-L1, R-L2); `tools/licence_check.py`
+is linked into or shipped with VSX-7 (SPEC R-L1, R-L2); `tools/licence_check.py`
 enforces it in CI (R-L3).
 
 ## Shipped components
 
 | Component | Licence | Where | Notes |
 | --- | --- | --- | --- |
-| JUCE 9.0.5 | JUCE 9 Starter EULA (free while revenue/funding over the previous 12 months is at most $20,000; otherwise Indie or relicensing VDX, see SPEC R-L1) | `third_party/JUCE` (git submodule, unmodified) | Standalone, VST3 and AU shells |
+| JUCE 9.0.5 | JUCE 9 Starter EULA (free while revenue/funding over the previous 12 months is at most $20,000; otherwise Indie or relicensing VSX-7, see SPEC R-L1) | `third_party/JUCE` (git submodule, unmodified) | Standalone, VST3 and AU shells |
 | VST3 SDK | MIT | via JUCE | VST3 format |
 | MSFA (Music Synthesizer for Android, as distributed in Dexed `source/msfa`, without `tuning.cc/.h`) | Apache-2.0, with NOTICE (`core/fm/third_party/msfa/NOTICE`) | `core/fm/third_party/msfa/`; derived files `core/fm/dx7tables.h`, `core/fm/lfo_pitchenv.h`, parts of `core/fm/engine.cpp` | Engine tables, Modern kernel, LFO, pitch EG, detune and portamento formulas |
 | r8brain-free-src | MIT | `third_party/r8brain` | Resampler (Ooura FFT `fft4g.h`, same licence terms) |
@@ -19,12 +19,12 @@ enforces it in CI (R-L3).
 | Barlow Condensed (500, 600) | SIL OFL 1.1 | `ui/src/fonts` | Legends and numbers |
 | Oswald (500) | SIL OFL 1.1 | `ui/src/fonts` | Wordmark |
 | Microsoft WebView2 SDK loader | BSD-3-Clause (Microsoft; `LICENSE.txt` in the NuGet package) | Windows builds, linked statically (D-PL8) | Finds the WebView2 runtime |
-| Inno Setup 6 | Inno Setup License | Windows installer (`VDX-*-Setup.exe`) | Installer runtime; only in release packages |
+| Inno Setup 6 | Inno Setup License | Windows installer (`VSX-7-*-Setup.exe`) | Installer runtime; only in release packages |
 
 ### Vendored by JUCE, compiled into the plugin and standalone
 
 JUCE's SPDX inventory (`third_party/JUCE/JUCE.spdx.json`) lists these inside
-the JUCE modules VDX links. Release packages carry their licence texts in
+the JUCE modules VSX-7 links. Release packages carry their licence texts in
 `NOTICES.txt`, which `tools/package/notices.py` generates (D-PL19).
 
 | Component | Licence |

@@ -1,15 +1,15 @@
-# VDX UI ⇄ core protocol
+# VSX-7 UI ⇄ core protocol
 
 The UI (`ui/`, Svelte) is one bundle for every build. It talks to the core only
 through `ui/src/bridge.ts`, which has two backends:
 
 | Backend | Transport | Core host |
 | --- | --- | --- |
-| `juce` (standalone, plugin) | `window.__JUCE__.backend`: native function `vdxCommand(json)`, event `vdxEvents` (a JSON array, batched at ≤ 60 Hz) | `vdx::Instrument` in the JUCE processor |
-| `wasm` (web) | direct calls into the WebAssembly module on the main thread (`vdx_command(json)`, `vdx_poll(): json`) | `vdx::Instrument` rendering in an AudioWorklet (shared memory) |
+| `juce` (standalone, plugin) | `window.__JUCE__.backend`: native function `vsx7Command(json)`, event `vsx7Events` (a JSON array, batched at ≤ 60 Hz) | `vsx7::Instrument` in the JUCE processor |
+| `wasm` (web) | direct calls into the WebAssembly module on the main thread (`vsx7_command(json)`, `vsx7_poll(): json`) | `vsx7::Instrument` rendering in an AudioWorklet (shared memory) |
 
 Both backends use the same JSON, produced and parsed by the C++ library
-`vdx_bridge` (`bridge/`), so encoding is identical in every build.
+`vsx7_bridge` (`bridge/`), so encoding is identical in every build.
 
 ## Commands (UI → core)
 

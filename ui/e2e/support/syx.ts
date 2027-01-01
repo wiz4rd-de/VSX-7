@@ -1,9 +1,9 @@
 // SysEx and other test files for the bank-manager suites (F-12, R-D4), built
-// from banks/vdx-default.syx and synthesized bytes (§4.6, §4.7).
+// from banks/vsx7-default.syx and synthesized bytes (§4.6, §4.7).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const DEFAULT_BANK = fileURLToPath(new URL('../../../banks/vdx-default.syx', import.meta.url));
+const DEFAULT_BANK = fileURLToPath(new URL('../../../banks/vsx7-default.syx', import.meta.url));
 
 export const checksum = (data: Uint8Array | number[]): number => {
   let sum = 0;

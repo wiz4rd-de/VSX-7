@@ -1,8 +1,8 @@
 // Standalone state persistence (SPEC F-15, R-D2). JUCE-free so it can be unit
 // tested on its own: the shell feeds it the state blob and the time.
 //
-//  * Directory: ~/Library/Application Support/VDX/, %APPDATA%\VDX\ or
-//    ~/.config/VDX/ (the environment variable VDX_STATE_DIR overrides it),
+//  * Directory: ~/Library/Application Support/VSX-7/, %APPDATA%\VSX-7\ or
+//    ~/.config/VSX-7/ (the environment variable VSX7_STATE_DIR overrides it),
 //    created if missing.
 //  * state.bin holds the blob; internal.syx (4104 bytes) holds the internal
 //    bank as a bank dump. Both are written at the same time, each through a
@@ -17,9 +17,9 @@
 #include <string>
 #include <vector>
 
-namespace vdx::shell {
+namespace vsx7::shell {
 
-// VDX_STATE_DIR if set and non-empty, else the platform directory (R-D2).
+// VSX7_STATE_DIR if set and non-empty, else the platform directory (R-D2).
 std::filesystem::path defaultStateDirectory();
 
 // The 4104-byte bank dump of the internal bank stored in a state blob
@@ -61,4 +61,4 @@ class Persistence {
   int64_t lastChangeMs_ = 0;
 };
 
-}  // namespace vdx::shell
+}  // namespace vsx7::shell

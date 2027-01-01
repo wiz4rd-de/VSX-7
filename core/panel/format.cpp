@@ -3,9 +3,9 @@
 #include <cstring>
 
 #include "sysex/voice.h"
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
-namespace vdx::fmt {
+namespace vsx7::fmt {
 
 namespace {
 
@@ -254,4 +254,4 @@ int globalString(int global, int value, char* out) {
   }
 }
 
-}  // namespace vdx::fmt
+}  // namespace vsx7::fmt

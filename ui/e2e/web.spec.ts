@@ -47,7 +47,7 @@ test.describe('AC-B2 web build served on localhost:5173', () => {
 
 test('AC-E1.3 an AudioContext that refuses 49,096 Hz still gives a non-silent key', async ({ page }) => {
   await launch(page, { refuseRate: true });
-  const rate = await page.evaluate(() => (window as unknown as { __vdxTap?: { sampleRate: number } }).__vdxTap?.sampleRate);
+  const rate = await page.evaluate(() => (window as unknown as { __vsx7Tap?: { sampleRate: number } }).__vsx7Tap?.sampleRate);
   expect(rate).toBeDefined();
   expect(rate).not.toBe(49096);
   await expect(page.getByTestId('web-banner')).toHaveCount(0);
@@ -59,7 +59,7 @@ test('AC-E1.3 an AudioContext that refuses 49,096 Hz still gives a non-silent ke
 test.describe('AC-SC2 web page states', () => {
   test('AC-SC2 before the gesture the start card shows over the full UI, LCD unlit, LED blank', async ({ page }) => {
     await openApp(page);
-    await expect(page.getByTestId('start-card')).toHaveText('Click or press any key to start VDX');
+    await expect(page.getByTestId('start-card')).toHaveText('Click or press any key to start VSX-7');
     await expect(page.getByTestId('front-panel')).toBeVisible();
     await expect(page.getByTestId('programmer')).toBeVisible();
     await expect(lcd(page)).toHaveAttribute('data-lit', '0');
@@ -69,7 +69,7 @@ test.describe('AC-SC2 web page states', () => {
   test('AC-SC2 served without COOP/COEP the isolation error screen shows', async ({ page }) => {
     await page.goto('http://localhost:5174/');
     await expect(page.getByTestId('fatal-error')).toHaveText(
-      'VDX needs to be opened from http://localhost:5173 (cross-origin isolation is off).',
+      'VSX-7 needs to be opened from http://localhost:5173 (cross-origin isolation is off).',
     );
     await expect(page.getByTestId('front-panel')).toHaveCount(0);
   });
@@ -178,7 +178,7 @@ test.describe('AC-F15.2 web persistence', () => {
     await expect(page.getByTestId('web-banner')).toHaveCount(0);
   });
 
-  test('AC-F15.2 with IndexedDB disabled the banner shows and VDX keeps running', async ({ page }) => {
+  test('AC-F15.2 with IndexedDB disabled the banner shows and VSX-7 keeps running', async ({ page }) => {
     await openApp(page, { noIdb: true });
     await expect(page.getByTestId('web-banner')).toContainText('Changes will not be saved in this browser.');
     await startApp(page);

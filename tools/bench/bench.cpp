@@ -1,8 +1,8 @@
-// VDX benchmark (SPEC §9.1, AC-N1.1): 16 voices of the default BRASS voice
+// VSX-7 benchmark (SPEC §9.1, AC-N1.1): 16 voices of the default BRASS voice
 // sustained for 10 s, Mk I, DAC on, resampled to 48 kHz, 128-sample host
 // blocks. Reports the median of 5 runs as % of real time and µs per block.
 //
-//   vdx_bench [--runs N] [--seconds S] [--limit PERCENT]
+//   vsx7_bench [--runs N] [--seconds S] [--limit PERCENT]
 // Exit status 1 when the median exceeds --limit (default: no limit).
 #include <algorithm>
 #include <chrono>
@@ -11,14 +11,14 @@
 #include <cstring>
 #include <vector>
 
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
 namespace {
 
 double runOnce(double seconds, double& usPerBlock) {
   const double rate = 48000.0;
   const int block = 128;
-  vdx::Instrument inst(rate, block);
+  vsx7::Instrument inst(rate, block);
   std::vector<float> L(block), R(block);
   // Program change 4 = internal slot 5 = BRASS (§15.3).
   const uint8_t pc[2] = {0xC0, 4};
@@ -28,7 +28,7 @@ double runOnce(double seconds, double& usPerBlock) {
     const uint8_t on[3] = {0x90, uint8_t(36 + i * 3), 100};
     inst.midi(on, 3, 0);
   }
-  vdx::Event e;
+  vsx7::Event e;
   const int blocks = int(seconds * rate / block);
   const auto t0 = std::chrono::steady_clock::now();
   for (int b = 0; b < blocks; ++b) {
@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
 #else
   const char* build = "native";
 #endif
-  std::printf("VDX bench (%s): median %.3f %% of real time, %.2f us per 128-sample block (16 voices BRASS, Mk I, DAC, 48 kHz)\n",
+  std::printf("VSX-7 bench (%s): median %.3f %% of real time, %.2f us per 128-sample block (16 voices BRASS, Mk I, DAC, 48 kHz)\n",
               build, medPct, medUs);
   if (limit > 0 && medPct >= limit) {
     std::printf("FAIL: median %.3f %% >= limit %.1f %%\n", medPct, limit);

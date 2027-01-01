@@ -60,7 +60,7 @@ export type NoticeCode =
   | 'writeError'
   | 'noReply';
 
-export type VdxEvent =
+export type Vsx7Event =
   | { e: 'param'; i: number; v: number; s: string; src?: string }
   | { e: 'func'; i: number; v: number; s: string; src?: string }
   | { e: 'global'; id: GlobalId; v: number; s: string }

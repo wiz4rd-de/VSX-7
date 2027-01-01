@@ -1,4 +1,4 @@
-// VDX AudioProcessor (SPEC §4.9, §9.3, §9.4, R-S4, F-15): one vdx::Instrument,
+// VSX-7 AudioProcessor (SPEC §4.9, §9.3, §9.4, R-S4, F-15): one vsx7::Instrument,
 // the 174 host parameters, 32 host programs, state, the UI bridge and — in the
 // standalone — persistence and the idle pump.
 //
@@ -25,23 +25,23 @@
 
 #include "bridge.h"
 #include "host_params.h"
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
-namespace vdx::shell {
+namespace vsx7::shell {
 class Persistence;
 }
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
-class VdxEditor;
+class Vsx7Editor;
 
-class VdxProcessor final : public juce::AudioProcessor, private juce::Timer {
+class Vsx7Processor final : public juce::AudioProcessor, private juce::Timer {
  public:
-  VdxProcessor();
-  ~VdxProcessor() override;
+  Vsx7Processor();
+  ~Vsx7Processor() override;
 
   // ---- AudioProcessor ------------------------------------------------------
-  const juce::String getName() const override { return "VDX"; }
+  const juce::String getName() const override { return "VSX-7"; }
   void prepareToPlay(double sampleRate, int maximumExpectedSamplesPerBlock) override;
   void releaseResources() override {}
   bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
@@ -73,14 +73,14 @@ class VdxProcessor final : public juce::AudioProcessor, private juce::Timer {
   // A UI command (docs/PROTOCOL.md). Returns the JSON event array to forward
   // to the UI ("" for none).
   std::string handleUiCommand(const std::string& json);
-  // Editor lifecycle (VdxEditor).
-  void editorOpened(VdxEditor* editor);
-  void editorClosed(VdxEditor* editor);
+  // Editor lifecycle (Vsx7Editor).
+  void editorOpened(Vsx7Editor* editor);
+  void editorClosed(Vsx7Editor* editor);
   void pageNavigating();  // the web view is (re)loading: hold UI events until it talks again
   // Zoom setting as last reported by the core (0 = fit).
   int zoomSetting() const { return zoom_; }
 
-  vdx::Instrument& instrument() { return *instrument_; }
+  vsx7::Instrument& instrument() { return *instrument_; }
   bool isStandaloneBuild() const { return standalone_; }
 
   // ---- standalone shell ------------------------------------------------------
@@ -95,7 +95,7 @@ class VdxProcessor final : public juce::AudioProcessor, private juce::Timer {
 
   // ---- tests -------------------------------------------------------------------
   // Called for every core event drained by drainCoreEvents().
-  std::function<void(const vdx::Event&)> eventObserver;
+  std::function<void(const vsx7::Event&)> eventObserver;
   // Number of setValueNotifyingHost calls made for core changes (R-S4).
   int hostReportsMade() const { return hostReports_; }
 
@@ -116,15 +116,15 @@ class VdxProcessor final : public juce::AudioProcessor, private juce::Timer {
   void reportToHost(int hostIndex, int value);
   void sendToUi(const std::string& jsonArray);
   void sendNotice(const std::string& code, const std::string& text);
-  void exportFile(vdx::ExportKind kind, const std::string& name, std::vector<uint8_t> bytes);
+  void exportFile(vsx7::ExportKind kind, const std::string& name, std::vector<uint8_t> bytes);
   void pickFile();
   void maybeSaveStandaloneState(bool force);
-  void postCommand(vdx::CmdType type, vdx::Source src, int a = 0, int b = 0);
+  void postCommand(vsx7::CmdType type, vsx7::Source src, int a = 0, int b = 0);
   std::string envJson() const;
 
   const bool standalone_;
-  std::unique_ptr<vdx::Instrument> instrument_;
-  std::unique_ptr<vdx::bridge::Bridge> bridge_;
+  std::unique_ptr<vsx7::Instrument> instrument_;
+  std::unique_ptr<vsx7::bridge::Bridge> bridge_;
 
   // Host parameters (host order) and their audio-thread mirror.
   std::vector<juce::RangedAudioParameter*> params_;
@@ -143,7 +143,7 @@ class VdxProcessor final : public juce::AudioProcessor, private juce::Timer {
   std::atomic<int> srcBank_{0}, srcSlot_{1};
 
   // Editor / UI (message thread).
-  VdxEditor* editor_ = nullptr;
+  Vsx7Editor* editor_ = nullptr;
   bool uiAlive_ = false;
   bool splashStarted_ = false;
   int zoom_ = 0;
@@ -162,13 +162,13 @@ class VdxProcessor final : public juce::AudioProcessor, private juce::Timer {
 
   // Standalone.
   ShellHooks hooks_;
-  std::unique_ptr<vdx::shell::Persistence> persistence_;
+  std::unique_ptr<vsx7::shell::Persistence> persistence_;
   std::string lastSaveError_;
   std::unique_ptr<IdlePump> pump_;
   std::atomic<bool> busy_{false};             // processBlock / idle pump exclusion
   std::atomic<uint32_t> lastProcessMs_{0};
 
-  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VdxProcessor)
+  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Vsx7Processor)
 };
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

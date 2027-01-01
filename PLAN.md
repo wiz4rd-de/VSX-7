@@ -1,11 +1,11 @@
-# VDX — Implementation plan
+# VSX-7 — Implementation plan
 
 Vertical slices in the order recommended by SPEC §14. Each slice ends with: all tests green, commit.
 IDs in brackets are the spec items the slice satisfies.
 
 ## S0 — Repository, build, CI, licensing
 - [x] Layout per §14; JUCE 9.0.5 submodule; vendored r8brain (MIT), MSFA from Dexed `source/msfa` minus `tuning.*` (Apache-2.0 + NOTICE), Catch2 v3 amalgamated (BSL).
-- [x] Root CMake (≥ 3.25) with `VDX_BUILD_PLUGIN`, `VDX_BUILD_WEB`, `VDX_BUILD_TESTS`; deterministic FP flags (`-ffp-contract=off`, `/fp:precise`).
+- [x] Root CMake (≥ 3.25) with `VSX7_BUILD_PLUGIN`, `VSX7_BUILD_WEB`, `VSX7_BUILD_TESTS`; deterministic FP flags (`-ffp-contract=off`, `/fp:precise`).
 - [x] `tools/licence_check.py` + its self-test [R-L1–R-L3, AC-L1.1]; `docs/LICENSES.md` [R-L4, AC-L4.1]; branding grep [R-L5, AC-L5.1].
 - [x] CI workflow (PR into `main` + `workflow_dispatch` only; post-merge smoke on `main`): macOS universal, Windows MSVC, Ubuntu 24.04 + webkit2gtk-4.1, wasm; runs every §13 suite, licence check, benchmarks; signing steps gated on secrets [§15.1, AC-B1].
 
@@ -23,8 +23,8 @@ IDs in brackets are the spec items the slice satisfies.
 ## S2 — Data: voices, SysEx, files, state (`core/sysex`) [§4, R-D1–R-D6]
 - [x] Unpacked/packed voice with raw packed copy; effective values [§4.1, §4.6, R-D3].
 - [x] SysEx build/parse, checksum, filters [§4.7, F-13]; file scan [R-D4, AC-D4.1]; round trip [AC-D3.1].
-- [x] Default bank: `banks/default/*.json` → `tools/make_default_bank.py` → `banks/vdx-default.syx` → embedded [§15.3, R-P10, AC-P10.1, AC-D7.1].
-- [x] State blob `VDX1` + CRC32, newer/older version handling, `docs/STATE.md` [§4.8, AC-D1.1, AC-D1.2, AC-D6.1].
+- [x] Default bank: `banks/default/*.json` → `tools/make_default_bank.py` → `banks/vsx7-default.syx` → embedded [§15.3, R-P10, AC-P10.1, AC-D7.1].
+- [x] State blob `VSX7` + CRC32, newer/older version handling, `docs/STATE.md` [§4.8, AC-D1.1, AC-D1.2, AC-D6.1].
 
 ## S3 — Front panel and flows (`core/panel`) [§5.3, §5.4, §6, R-P1–R-P11, R-M1–R-M3, R-S1–R-S4]
 - [x] Panel modes/pages/sub-pages, dialogs, messages, splash, timers on the audio clock, YES/NO auto-repeat [F-1, F-2, AC-F2.1, AC-F2.2, AC-F1.1 core part].
@@ -39,7 +39,7 @@ IDs in brackets are the spec items the slice satisfies.
 - [x] `tools/bench` native + WASM, < 5 % / < 25 % real time, µs per 128-sample block [AC-N1.1].
 
 ## S5 — Bridge + metadata
-- [x] `vdx_bridge`: JSON ⇄ Command/Event (shared by desktop and WASM). Parameter metadata is mirrored in `ui/src/params.ts`; a Vitest test checks it against `core/include/vdx/params.h` (and the TS algorithm table against MSFA's `fm_core.cc`).
+- [x] `vsx7_bridge`: JSON ⇄ Command/Event (shared by desktop and WASM). Parameter metadata is mirrored in `ui/src/params.ts`; a Vitest test checks it against `core/include/vsx7/params.h` (and the TS algorithm table against MSFA's `fm_core.cc`).
 
 ## S6 — Plugin and standalone (`plugin/`, JUCE 9) [§4.9, §5.1, §5.10, §9.3, F-15, R-D2]
 - [x] `juce_add_plugin` with the §9.3 identity; 174 host params, value strings, 32 programs [AC-PL2].

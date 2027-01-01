@@ -7,13 +7,13 @@
 
 #include "sysex/voice.h"
 
-namespace vdx::state {
+namespace vsx7::state {
 
 constexpr uint16_t kVersion = 1;
 constexpr int kCrtNameMax = 64;
 constexpr int kFunctionCount = 14;  // 64..77
-constexpr int kGlobalCount = 7;     // vdx::Global
-constexpr int kSettingCount = 7;    // vdx::SettingId
+constexpr int kGlobalCount = 7;     // vsx7::Global
+constexpr int kSettingCount = 7;    // vsx7::SettingId
 
 // Everything §4.8 saves. All members are bytes (no padding), so two instances
 // can be compared with memcmp.
@@ -34,12 +34,12 @@ struct Persist {
   uint8_t fn[kFunctionCount];         // function parameters 64..77
   // ---- rest (version 1 only)
   uint8_t selMem;                     // 0 INT, 1 CRT
-  uint8_t globals[kGlobalCount];      // vdx::Global order
-  uint8_t settings[kSettingCount];    // vdx::SettingId order
+  uint8_t globals[kGlobalCount];      // vsx7::Global order
+  uint8_t settings[kSettingCount];    // vsx7::SettingId order
 };
 
 // Byte offsets of the version-1 layout (docs/STATE.md).
-constexpr size_t kHeaderBytes = 8;  // "VDX1", u16 version, u16 reserved
+constexpr size_t kHeaderBytes = 8;  // "VSX7", u16 version, u16 reserved
 size_t prefixBytes();               // length of the prefix section
 size_t restBytes();                 // length of the version-1 rest section
 size_t blobBytesV1();               // total length of a version-1 blob (incl. CRC)
@@ -56,4 +56,4 @@ ReadResult validate(const uint8_t* data, size_t len);
 // clamped to their ranges.
 ReadResult read(const uint8_t* data, size_t len, Persist& out);
 
-}  // namespace vdx::state
+}  // namespace vsx7::state

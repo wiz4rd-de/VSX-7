@@ -1,4 +1,4 @@
-// Parameter numbering and ranges — mirrors core/include/vdx/params.h
+// Parameter numbering and ranges — mirrors core/include/vsx7/params.h
 // (SPEC §4.1–§4.4, §4.9). Display strings always come from the core (`s` of
 // param/func/global events); this file only knows indices, ranges, names and
 // the unit in which a typed number is entered (R-U1).

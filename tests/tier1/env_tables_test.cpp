@@ -9,9 +9,9 @@
 #include "engine_harness.h"
 #include "fm/env.h"
 
-using namespace vdx;
-using namespace vdx::fm;
-using namespace vdxtest;
+using namespace vsx7;
+using namespace vsx7::fm;
+using namespace vsx7test;
 
 TEST_CASE("AC-E3.2 generated tables have the specified anchors", "[tier1][tables]") {
   CHECK(kExptab[0] == 8192);

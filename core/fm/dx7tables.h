@@ -13,13 +13,13 @@
  *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  *   See the License for the specific language governing permissions and
  *   limitations under the License.
- * Modified for VDX: gathered into one header, constexpr.
+ * Modified for VSX-7: gathered into one header, constexpr.
  */
 #pragma once
 
 #include <cstdint>
 
-namespace vdx::fm::tab {
+namespace vsx7::fm::tab {
 
 // dx7note.cc
 constexpr int32_t coarsemul[32] = {
@@ -98,4 +98,4 @@ constexpr double lfoSource[100] = {
     38.197097, 38.550501, 40.387722, 40.749796, 42.625746,
     44.326241, 44.883303, 46.772685, 48.590865, 49.261084};
 
-}  // namespace vdx::fm::tab
+}  // namespace vsx7::fm::tab

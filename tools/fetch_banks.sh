@@ -5,7 +5,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 dest="$root/banks/external"
-url="${VDX_BANKS_URL:-https://github.com/asb2m10/dexed/raw/master/assets/builtin_pgm.zip}"
+url="${VSX7_BANKS_URL:-https://github.com/asb2m10/dexed/raw/master/assets/builtin_pgm.zip}"
 mkdir -p "$dest"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

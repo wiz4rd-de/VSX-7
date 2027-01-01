@@ -1,38 +1,38 @@
-# VDX
+# VSX-7
 
 A 6-operator FM synthesizer that reproduces the sound and front-panel workflow
 of a first-generation 6-operator FM instrument — 32 buttons, a 16×2 LCD, a
 2-digit LED, data entry, voice and bank SysEx — plus a "programmer" view that
-shows every parameter at once. One C++17 engine (`vdx_core`) and one Svelte UI
+shows every parameter at once. One C++17 engine (`vsx7_core`) and one Svelte UI
 run in three builds: a standalone app, a VST3/AU plugin and a locally hosted web
 page. SPEC.md is the product specification; DECISIONS.md records the choices
 made where it left room.
 
 ## Install a release
 
-[GitHub Releases](https://github.com/wiz4rd-de/VDX/releases) has packages for
+[GitHub Releases](https://github.com/wiz4rd-de/VSX-7/releases) has packages for
 macOS, Windows and Linux. They are **not code-signed**, so the operating
 system warns the first time.
 
-- **macOS 13 or later (Apple silicon and Intel):** open `VDX-<version>-macOS.pkg`.
+- **macOS 13 or later (Apple silicon and Intel):** open `VSX-7-<version>-macOS.pkg`.
   macOS refuses it the first time: open System Settings → Privacy & Security,
   click "Open Anyway" next to the message about the package, and confirm. It
-  puts `VDX.app` into /Applications and the VST3 and AU plugins into
+  puts `VSX-7.app` into /Applications and the VST3 and AU plugins into
   /Library/Audio/Plug-Ins; "Customize" lets you leave parts out.
 - **Windows 10 22H2 or later / Windows 11 (x64):** run
-  `VDX-<version>-Windows-x64-Setup.exe`. If SmartScreen says "Windows protected
+  `VSX-7-<version>-Windows-x64-Setup.exe`. If SmartScreen says "Windows protected
   your PC", choose "More info", then "Run anyway". It puts the app into
-  Program Files\VDX and the VST3 plugin into Common Files\VST3. The zip holds
+  Program Files\VSX-7 and the VST3 plugin into Common Files\VST3. The zip holds
   the same files to copy by hand. The interface needs the Microsoft Edge
   WebView2 Runtime: Windows 11 includes it; on Windows 10,
-  [install it](https://developer.microsoft.com/microsoft-edge/webview2/) if VDX
+  [install it](https://developer.microsoft.com/microsoft-edge/webview2/) if VSX-7
   says it is missing.
-- **Linux (Ubuntu 24.04, x64):** unpack `VDX-<version>-Linux-x64.tar.gz`,
-  install WebKitGTK (`sudo apt install libwebkit2gtk-4.1-0`), run `./VDX`, and
-  copy `VDX.vst3` into `~/.vst3` for the plugin. `INSTALL.txt` has the details.
+- **Linux (Ubuntu 24.04, x64):** unpack `VSX-7-<version>-Linux-x64.tar.gz`,
+  install WebKitGTK (`sudo apt install libwebkit2gtk-4.1-0`), run `./VSX-7`, and
+  copy `VSX-7.vst3` into `~/.vst3` for the plugin. `INSTALL.txt` has the details.
 
 `SHA256SUMS` lists the checksums. Every package carries `NOTICES.txt` with the
-licences of VDX and of the third-party code built into it.
+licences of VSX-7 and of the third-party code built into it.
 
 ## Requirements
 
@@ -46,13 +46,13 @@ licences of VDX and of the third-party code built into it.
 Clone with submodules (JUCE 9.0.5):
 
 ```sh
-git clone --recursive <repo> vdx && cd vdx
+git clone --recursive <repo> vsx7 && cd vsx7
 ```
 
 ## Desktop: configure, build, test
 
-Options: `VDX_BUILD_PLUGIN` (default ON: standalone, VST3, AU on macOS),
-`VDX_BUILD_TESTS` (default ON), `VDX_BUILD_WEB` (Emscripten only; use `web/build.sh`).
+Options: `VSX7_BUILD_PLUGIN` (default ON: standalone, VST3, AU on macOS),
+`VSX7_BUILD_TESTS` (default ON), `VSX7_BUILD_WEB` (Emscripten only; use `web/build.sh`).
 
 ```sh
 # macOS (universal binary)
@@ -66,22 +66,22 @@ cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure      # Linux: prefix with xvfb-run -a
 ```
 
-Artefacts are in `build/plugin/VDX_artefacts/Release/{Standalone,VST3,AU}`.
+Artefacts are in `build/plugin/VSX7_artefacts/Release/{Standalone,VST3,AU}`.
 The VST3 and AU are also copied to the plug-in folders after the build (on
 Windows the system VST3 folder needs an elevated prompt). The plugin build runs
 `npm ci` (first time) and `npm run build` in `ui/` and embeds `ui/dist`, so Node.js
-and npm must be on PATH whenever `VDX_BUILD_PLUGIN=ON`.
+and npm must be on PATH whenever `VSX7_BUILD_PLUGIN=ON`.
 
 Plugin validation (pluginval is a separate download, never part of the repo):
-`pluginval --strictness-level 5 --validate build/plugin/VDX_artefacts/Release/VST3/VDX.vst3`;
-on macOS also `auval -v aumu Vdxf Mfnk` (run `killall -9 AudioComponentRegistrar`
+`pluginval --strictness-level 5 --validate build/plugin/VSX7_artefacts/Release/VST3/VSX-7.vst3`;
+on macOS also `auval -v aumu Vsxf Mfnk` (run `killall -9 AudioComponentRegistrar`
 after the first install). The standalone keeps its state in
-`~/Library/Application Support/VDX/`, `%APPDATA%\VDX\` or `~/.config/VDX/`
-(`VDX_STATE_DIR` overrides it).
-Core-only build without JUCE: add `-DVDX_BUILD_PLUGIN=OFF`.
+`~/Library/Application Support/VSX-7/`, `%APPDATA%\VSX-7\` or `~/.config/VSX-7/`
+(`VSX7_STATE_DIR` overrides it).
+Core-only build without JUCE: add `-DVSX7_BUILD_PLUGIN=OFF`.
 
-Useful targets: `vdx_tests` (Catch2 core suite: `./build/tests/vdx_tests "[tier1]"`),
-`vdx_bench` (§9.1 benchmark: `./build/tools/bench/vdx_bench`).
+Useful targets: `vsx7_tests` (Catch2 core suite: `./build/tests/vsx7_tests "[tier1]"`),
+`vsx7_bench` (§9.1 benchmark: `./build/tools/bench/vsx7_bench`).
 
 ## WebAssembly: core tests under Node
 
@@ -89,17 +89,17 @@ The same Catch2 binary, compiled with Emscripten and run with Node:
 
 ```sh
 source <emsdk>/emsdk_env.sh
-emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DVDX_BUILD_TESTS=ON
+emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_TESTS=ON
 cmake --build build-wasm --parallel
 ctest --test-dir build-wasm --output-on-failure
-node build-wasm/tools/bench/vdx_bench.js
+node build-wasm/tools/bench/vsx7_bench.js
 ```
 
 ## Web page (`npm run web`)
 
 ```sh
 source <emsdk>/emsdk_env.sh
-web/build.sh                  # -> ui/public/vdx.js + vdx.wasm (Wasm Audio Worklets)
+web/build.sh                  # -> ui/public/vsx7.js + vsx7.wasm (Wasm Audio Worklets)
 cd ui && npm ci
 npm run web                   # Vite on http://localhost:5173 with COOP/COEP
 ```
@@ -114,13 +114,13 @@ UI checks: `npm run check`, `npm test` (Vitest), `npm run contrast`,
 ## Repository layout
 
 ```
-core/            vdx_core: engine (core/fm), SysEx/state (core/sysex), front panel (core/panel), Instrument
+core/            vsx7_core: engine (core/fm), SysEx/state (core/sysex), front panel (core/panel), Instrument
 bridge/          JSON UI protocol shared by the desktop editor and the WASM module (docs/PROTOCOL.md)
 plugin/          JUCE processor, editor (WebBrowserComponent), standalone app, plugin tests
 web/             worklet.cpp + build.sh (browser module)
 ui/              Svelte 5 + TypeScript UI (one bundle for every build)
 tests/           Catch2 suites (tier1 engine, tier2 panel/data) and goldens
-banks/           default bank sources (JSON) and banks/vdx-default.syx
+banks/           default bank sources (JSON) and banks/vsx7-default.syx
 tools/           table generator, default-bank generator, licence check, benchmark, AC coverage, packaging
 docs/            LICENSES.md, STATE.md (state blob layout), PROTOCOL.md
 ```
@@ -131,7 +131,7 @@ lists every acceptance criterion and the tests that cover it.
 
 ## Making a release
 
-1. Set the new version in `CMakeLists.txt` (`project(VDX VERSION …)`) and
+1. Set the new version in `CMakeLists.txt` (`project(VSX7 VERSION …)`) and
    `plugin/CMakeLists.txt` (`VERSION`), and merge that to `main` through a PR.
 2. Run the Release workflow on `main`: Actions → Release → Run workflow, or
    `gh workflow run release.yml -f version=X.Y.Z` (add `-f prerelease=false`
@@ -145,7 +145,7 @@ the packages are unsigned. DECISIONS.md D-PL16–D-PL19 describe the packages.
 
 ## Licences
 
-VDX's own code is released under the [MIT License](LICENSE). Third-party
+VSX-7's own code is released under the [MIT License](LICENSE). Third-party
 components keep their own licences; [docs/LICENSES.md](docs/LICENSES.md) lists
 them. This includes the MSFA-derived engine files, which stay Apache-2.0 (see
 `core/fm/third_party/msfa/NOTICE`).

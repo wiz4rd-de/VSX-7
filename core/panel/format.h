@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-namespace vdx::fmt {
+namespace vsx7::fmt {
 
 constexpr int kMaxText = 24;
 
@@ -53,7 +53,7 @@ int functionField(const uint8_t* fn14, int n, int value, char* out);
 int functionString(const uint8_t* fn14, int n, int value, char* out);
 int assignBitString(int assignValue, int bit, char* out);
 
-// ---- panel globals (vdx::Global) ------------------------------------------
+// ---- panel globals (vsx7::Global) ------------------------------------------
 int globalString(int global, int value, char* out);
 
-}  // namespace vdx::fmt
+}  // namespace vsx7::fmt

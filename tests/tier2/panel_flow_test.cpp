@@ -9,8 +9,8 @@
 #include "sysex/sysex.h"
 
 using namespace rig;
-using namespace vdx;
-using namespace vdx::params;
+using namespace vsx7;
+using namespace vsx7::params;
 
 namespace {
 
@@ -54,7 +54,7 @@ TEST_CASE("AC-F1.1 splash lasts 1.5 s of rendered audio, ignores panel input, pa
     r.press(kBtnMemInt);
     r.post(cmd(CmdType::StartSplash, Source::Internal));
     r.render(1);
-    REQUIRE(r.l1 == "      VDX       ");
+    REQUIRE(r.l1 == "     VSX-7      ");
     CHECK(r.led == 0);
     CHECK(r.panelMode == kModeSplash);
     CHECK(r.lampNum == 0);
@@ -62,7 +62,7 @@ TEST_CASE("AC-F1.1 splash lasts 1.5 s of rendered audio, ignores panel input, pa
     long samples = 1;
     const uint32_t notesBefore = r.core().noteOnsToEngine;
     bool pressed = false;
-    while (r.l1 == "      VDX       " && samples < long(rate * 3)) {
+    while (r.l1 == "     VSX-7      " && samples < long(rate * 3)) {
       if (!pressed && samples > long(rate * 0.5)) {
         // panel inputs during the splash are ignored; a MIDI note reaches the engine
         r.down(kBtnFunction);

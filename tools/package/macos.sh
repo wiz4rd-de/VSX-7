@@ -1,7 +1,7 @@
 #!/bin/bash
-# Packages the macOS build as one installer, VDX-<version>-macOS.pkg (D-PL17).
+# Packages the macOS build as one installer, VSX-7-<version>-macOS.pkg (D-PL17).
 # Usage: tools/package/macos.sh <artefacts-dir> <version> <out-dir>
-#   <artefacts-dir> is plugin/VDX_artefacts/Release in the build tree, after
+#   <artefacts-dir> is plugin/VSX7_artefacts/Release in the build tree, after
 #   tools/package/notices.py --install (and tools/sign/macos.sh when signing).
 #
 # Bundles without a Developer ID signature are signed ad hoc here: Apple
@@ -13,13 +13,13 @@ set -euo pipefail
 art="${1:?usage: macos.sh <artefacts-dir> <version> <out-dir>}"
 version="${2:?version}"
 out="${3:?out dir}"
-id=io.github.wiz4rd-de.vdx
+id=io.github.wiz4rd-de.vsx7
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$out"
 
 names=(app vst3 au)
-bundles=("$art/Standalone/VDX.app" "$art/VST3/VDX.vst3" "$art/AU/VDX.component")
+bundles=("$art/Standalone/VSX-7.app" "$art/VST3/VSX-7.vst3" "$art/AU/VSX-7.component")
 targets=(/Applications /Library/Audio/Plug-Ins/VST3 /Library/Audio/Plug-Ins/Components)
 
 for i in 0 1 2; do
@@ -57,26 +57,26 @@ done
 
 mkdir -p "$work/resources"
 cat > "$work/resources/README.txt" <<EOF
-VDX $version
+VSX-7 $version
 
 This installer puts:
-  VDX.app (standalone app)       in /Applications
-  VDX.vst3 (VST3 plugin)         in /Library/Audio/Plug-Ins/VST3
-  VDX.component (Audio Unit)     in /Library/Audio/Plug-Ins/Components
+  VSX-7.app (standalone app)       in /Applications
+  VSX-7.vst3 (VST3 plugin)         in /Library/Audio/Plug-Ins/VST3
+  VSX-7.component (Audio Unit)     in /Library/Audio/Plug-Ins/Components
 "Customize" on the next page lets you leave any of them out.
 To uninstall, delete those items.
 
-VDX is released under the MIT License. Each installed item contains
-Contents/Resources/NOTICES.txt with the licences of VDX and of the
+VSX-7 is released under the MIT License. Each installed item contains
+Contents/Resources/NOTICES.txt with the licences of VSX-7 and of the
 third-party code built into it.
 
-https://github.com/wiz4rd-de/VDX
+https://github.com/wiz4rd-de/VSX-7
 EOF
 
 cat > "$work/distribution.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>VDX $version</title>
+    <title>VSX-7 $version</title>
     <readme file="README.txt" mime-type="text/plain"/>
     <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
     <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
@@ -90,13 +90,13 @@ cat > "$work/distribution.xml" <<EOF
         <line choice="vst3"/>
         <line choice="au"/>
     </choices-outline>
-    <choice id="app" title="VDX app" description="The standalone app, in /Applications.">
+    <choice id="app" title="VSX-7 app" description="The standalone app, in /Applications.">
         <pkg-ref id="$id.app"/>
     </choice>
-    <choice id="vst3" title="VST3 plugin" description="VDX.vst3, in /Library/Audio/Plug-Ins/VST3.">
+    <choice id="vst3" title="VST3 plugin" description="VSX-7.vst3, in /Library/Audio/Plug-Ins/VST3.">
         <pkg-ref id="$id.vst3"/>
     </choice>
-    <choice id="au" title="Audio Unit plugin" description="VDX.component, in /Library/Audio/Plug-Ins/Components.">
+    <choice id="au" title="Audio Unit plugin" description="VSX-7.component, in /Library/Audio/Plug-Ins/Components.">
         <pkg-ref id="$id.au"/>
     </choice>
     <pkg-ref id="$id.app" version="$version" onConclusion="none">app.pkg</pkg-ref>
@@ -105,7 +105,7 @@ cat > "$work/distribution.xml" <<EOF
 </installer-gui-script>
 EOF
 
-pkg="$out/VDX-$version-macOS.pkg"
+pkg="$out/VSX-7-$version-macOS.pkg"
 productbuild --distribution "$work/distribution.xml" --resources "$work/resources" \
   --package-path "$work" "$pkg" >/dev/null
 echo "macos.sh: wrote $pkg"

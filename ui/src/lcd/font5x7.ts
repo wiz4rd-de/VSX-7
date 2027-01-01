@@ -1,5 +1,5 @@
 // 5×7 dot glyphs for 0x20–0x7E in the style of an HD44780 character ROM,
-// authored for VDX (SPEC §11). Each glyph is 7 rows of 5 dots, top to bottom;
+// authored for VSX-7 (SPEC §11). Each glyph is 7 rows of 5 dots, top to bottom;
 // '#' is a lit dot. Row 8 of each 5×8 cell is the cursor line and is only lit
 // by the block cursor.
 

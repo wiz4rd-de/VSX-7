@@ -90,8 +90,8 @@
     {/each}
   </svg>
 
-  <div class="wordmark" aria-label="VDX 6-OPERATOR FM SYNTHESIZER" role="img">
-    <span class="vdx">VDX</span><span class="sub">6-OPERATOR FM SYNTHESIZER</span>
+  <div class="wordmark" aria-label="VSX-7 6-OPERATOR FM SYNTHESIZER" role="img">
+    <span class="vsx7">VSX-7</span><span class="sub">6-OPERATOR FM SYNTHESIZER</span>
   </div>
 
   <Wheel kind="bend" x={20} y={70} w={34} h={150} label="PITCH" />
@@ -194,7 +194,7 @@
     color: var(--legend);
     white-space: nowrap;
   }
-  .vdx {
+  .vsx7 {
     font: 500 28px/30px 'Oswald', sans-serif;
     letter-spacing: 0.12em;
   }

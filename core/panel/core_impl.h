@@ -1,4 +1,4 @@
-// vdx::Core::Impl — all synth, data and front-panel state (SPEC §9.4), driven
+// vsx7::Core::Impl — all synth, data and front-panel state (SPEC §9.4), driven
 // on the audio thread only. Member functions are spread over:
 //   core/core.cpp           Core API, command dispatch, first-run state, state blob
 //   core/panel/panel.cpp    front-panel state machine (F-2 … F-11, F-14, R-P*)
@@ -14,10 +14,10 @@
 #include "fm/engine.h"
 #include "sysex/state.h"
 #include "sysex/voice.h"
-#include "vdx/params.h"
-#include "vdx/vdx.h"
+#include "vsx7/params.h"
+#include "vsx7/vsx7.h"
 
-namespace vdx {
+namespace vsx7 {
 
 enum class Dialog : uint8_t { None = 0, Store, EgCopy, ProtInt, ProtCrt, Confirm };
 enum class Msg : uint8_t { None = 0, Protected, FormatConflict, ChecksumError, MidiReceived, Completed, StateReset, NotReady };
@@ -238,4 +238,4 @@ struct Core::Impl {
   void syncShadows();  // adopt the current state as emitted (no events)
 };
 
-}  // namespace vdx
+}  // namespace vsx7

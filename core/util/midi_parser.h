@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace vdx::util {
+namespace vsx7::util {
 
 constexpr int kMaxSysEx = 4104;
 
@@ -100,4 +100,4 @@ class MidiParser {
   int have_ = 0;
 };
 
-}  // namespace vdx::util
+}  // namespace vsx7::util

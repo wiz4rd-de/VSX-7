@@ -5,8 +5,8 @@
 #include "sysex/sysex.h"
 
 using namespace rig;
-using namespace vdx;
-using namespace vdx::params;
+using namespace vsx7;
+using namespace vsx7::params;
 
 namespace {
 
@@ -81,7 +81,7 @@ TEST_CASE("AC-D1.1 every state field survives saveState -> loadState", "[state]"
   StateBlob blob;
   a.inst.saveState(blob);
   REQUIRE(blob.bytes.size() == state::blobBytesV1());
-  CHECK(std::memcmp(blob.bytes.data(), "VDX1", 4) == 0);
+  CHECK(std::memcmp(blob.bytes.data(), "VSX7", 4) == 0);
   CHECK(blob.bytes[4] == 1);
   CHECK(blob.bytes[5] == 0);
   CHECK(Core::validate(blob.bytes.data(), blob.bytes.size()) == Core::LoadResult::Ok);
@@ -159,7 +159,7 @@ TEST_CASE("AC-D1.2 corrupt blobs reset to first-run state with STATE RESET; zero
     CHECK(samePersist(r.ps(), fresh.ps()));
     // The message appears after the splash.
     r.simple(CmdType::StartSplash, Source::Internal);
-    CHECK(r.l1 == "      VDX       ");
+    CHECK(r.l1 == "     VSX-7      ");
     r.ms(1550);
     CHECK(r.l1 == "INTERNAL VOICE  ");
     CHECK(r.l2 == "  STATE RESET   ");

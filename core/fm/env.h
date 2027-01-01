@@ -10,7 +10,7 @@
  *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  *   See the License for the specific language governing permissions and
  *   limitations under the License.
- * Modified for VDX: per-sample clock, gate masks and hold rescaling (SPEC R-E4).
+ * Modified for VSX-7: per-sample clock, gate masks and hold rescaling (SPEC R-E4).
  */
 // Operator envelope generator (SPEC R-E4). Ports the semantics of MSFA/Dexed
 // env.cc (targets, attack shape, holds, key-off to segment 4) and replaces
@@ -22,7 +22,7 @@
 
 #include "fm/dx7tables.h"
 
-namespace vdx::fm {
+namespace vsx7::fm {
 
 inline int scaleoutlevel(int x) { return x >= 20 ? 28 + x : tab::levellut[x < 0 ? 0 : x]; }
 
@@ -173,4 +173,4 @@ class Env {
   int hold_ = 0;
 };
 
-}  // namespace vdx::fm
+}  // namespace vsx7::fm

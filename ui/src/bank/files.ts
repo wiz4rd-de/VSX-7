@@ -21,7 +21,7 @@ export function hasFiles(dt: DataTransfer | null): boolean {
   return !!dt && Array.from(dt.types).includes('Files');
 }
 
-export const VOICE_DRAG_TYPE = 'application/x-vdx-voice';
+export const VOICE_DRAG_TYPE = 'application/x-vsx7-voice';
 
 /** "Middle ellipsis" for long device names (§8): one line, full name in a tooltip. */
 export function midEllipsis(s: string, max = 44): string {

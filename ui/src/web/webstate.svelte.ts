@@ -3,7 +3,7 @@
 // and the IndexedDB banner follow the `env` event (`audio`, `idb`).
 
 export const webState = $state({
-  /** The "Click or press any key to start VDX" card is visible. */
+  /** The "Click or press any key to start VSX-7" card is visible. */
   startCard: false,
   /** Full-screen error message replacing the UI, or null. */
   fatal: null as string | null,

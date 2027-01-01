@@ -1,12 +1,12 @@
 // Deterministic transcendental functions for values that feed the integer
 // signal path (SPEC §14 bit-exactness): built only from IEEE-754 +, -, *, /
 // and exact power-of-two scaling, so every platform (x64, arm64, wasm) gives
-// identical results. Accuracy ~1 ulp over the ranges VDX uses.
+// identical results. Accuracy ~1 ulp over the ranges VSX-7 uses.
 #pragma once
 
 #include <cmath>
 
-namespace vdx::fm::det {
+namespace vsx7::fm::det {
 
 constexpr double kLn2 = 0.69314718055994530941723212145818;
 
@@ -29,4 +29,4 @@ inline double exp2(double x) { return exp(x * kLn2); }
 
 // x^y for x > 0 via exp/log is not needed; pow2 covers the engine's uses.
 
-}  // namespace vdx::fm::det
+}  // namespace vsx7::fm::det

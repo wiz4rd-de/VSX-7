@@ -9,8 +9,8 @@
 #include "sysex/sysex.h"
 
 using namespace rig;
-using namespace vdx;
-using namespace vdx::params;
+using namespace vsx7;
+using namespace vsx7::params;
 
 namespace {
 
@@ -309,10 +309,10 @@ void roundTripBank(const std::vector<uint8_t>& file, const std::string& what) {
 
 }  // namespace
 
-TEST_CASE("AC-D3.1 exact round trip: banks/vdx-default.syx", "[sysex]") {
-  const auto file = readFile(sourceDir() + "/banks/vdx-default.syx");
+TEST_CASE("AC-D3.1 exact round trip: banks/vsx7-default.syx", "[sysex]") {
+  const auto file = readFile(sourceDir() + "/banks/vsx7-default.syx");
   REQUIRE(file.size() == 4104);
-  roundTripBank(file, "banks/vdx-default.syx");
+  roundTripBank(file, "banks/vsx7-default.syx");
 }
 
 TEST_CASE("AC-D3.1 exact round trip: synthetic bank with out-of-range values, stray bits, name bytes 0x00/0x7F",
@@ -355,7 +355,7 @@ TEST_CASE("AC-D3.1 exact round trip: banks/external (skipped if absent)", "[syse
 }
 
 TEST_CASE("AC-D7.1 default bank names and embedded copy (SPEC 15.3)", "[sysex]") {
-  const auto file = readFile(sourceDir() + "/banks/vdx-default.syx");
+  const auto file = readFile(sourceDir() + "/banks/vsx7-default.syx");
   REQUIRE(file.size() == 4104);
   // The committed .inc embedded in the core equals the committed .syx.
   CHECK(std::memcmp(file.data(), sysex::defaultBankSyx(), 4104) == 0);

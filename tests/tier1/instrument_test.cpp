@@ -10,10 +10,10 @@
 #include "core.h"
 #include "engine_harness.h"
 #include "rt_hooks.h"
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
-using namespace vdx;
-using namespace vdxtest;
+using namespace vsx7;
+using namespace vsx7test;
 
 namespace {
 

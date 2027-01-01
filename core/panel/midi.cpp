@@ -4,7 +4,7 @@
 #include "panel/core_impl.h"
 #include "sysex/sysex.h"
 
-namespace vdx {
+namespace vsx7 {
 
 using namespace params;
 
@@ -251,4 +251,4 @@ void Core::Impl::flushTx() {
     if (txPending[id] && now - lastTx[id] >= tThrottle) sendParam(id);
 }
 
-}  // namespace vdx
+}  // namespace vsx7

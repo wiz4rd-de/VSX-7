@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <string>
 
-namespace vdxtest {
+namespace vsx7test {
 
 class Sha256 {
  public:
@@ -103,4 +103,4 @@ class Sha256 {
   size_t fill_;
 };
 
-}  // namespace vdxtest
+}  // namespace vsx7test

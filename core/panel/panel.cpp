@@ -6,7 +6,7 @@
 #include "panel/format.h"
 #include "sysex/sysex.h"
 
-namespace vdx {
+namespace vsx7 {
 
 using namespace params;
 
@@ -992,4 +992,4 @@ void Core::Impl::notice(int code, int b) {
   push(e);
 }
 
-}  // namespace vdx
+}  // namespace vsx7

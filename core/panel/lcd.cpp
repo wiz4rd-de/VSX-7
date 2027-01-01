@@ -4,7 +4,7 @@
 #include "panel/core_impl.h"
 #include "panel/format.h"
 
-namespace vdx {
+namespace vsx7 {
 
 using namespace params;
 
@@ -237,7 +237,7 @@ void Core::Impl::renderLcd(LcdState& o) const {
   o.col = 0;
   o.cursor = false;
   if (splash) {
-    setLine(o.l1, "      VDX       ");
+    setLine(o.l1, "     VSX-7      ");
     setLine(o.l2, " FM SYNTHESIZER ");
     return;
   }
@@ -293,4 +293,4 @@ void Core::Impl::lamps(int& num, int& modeMask, int& blink) const {
   if (dialog == Dialog::ProtCrt) modeMask |= bit(kBtnProtCrt);
 }
 
-}  // namespace vdx
+}  // namespace vsx7

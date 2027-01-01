@@ -5,8 +5,8 @@
 #include "sysex/sysex.h"
 
 using namespace rig;
-using namespace vdx;
-using namespace vdx::params;
+using namespace vsx7;
+using namespace vsx7::params;
 
 namespace {
 

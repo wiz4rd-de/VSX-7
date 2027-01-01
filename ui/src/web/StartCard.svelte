@@ -1,5 +1,5 @@
 <script lang="ts">
-  // §5.9: "Click or press any key to start VDX". The card covers the whole
+  // §5.9: "Click or press any key to start VSX-7". The card covers the whole
   // window so the dismissing click never reaches a control; keys are
   // swallowed by the capture-phase guard in input.ts.
   import { dismissStartCard } from './webstate.svelte';
@@ -14,7 +14,7 @@
   class="start"
   role="button"
   tabindex="-1"
-  aria-label="Click or press any key to start VDX"
+  aria-label="Click or press any key to start VSX-7"
   data-testid="start-card"
   onpointerdown={swallow}
   onpointerup={swallow}
@@ -27,7 +27,7 @@
   }}
   onkeydown={swallow}
 >
-  <div class="card">Click or press any key to start VDX</div>
+  <div class="card">Click or press any key to start VSX-7</div>
 </div>
 
 <style>

@@ -6,6 +6,6 @@ $ErrorActionPreference = "Stop"
 $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
 [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
 $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-Get-ChildItem -Recurse -Path $Build -Include VDX.exe,VDX.vst3 -File | Where-Object { $_.FullName -match "VDX_artefacts" } | ForEach-Object {
+Get-ChildItem -Recurse -Path $Build -Include VSX-7.exe,VSX-7.vst3 -File | Where-Object { $_.FullName -match "VSX7_artefacts" } | ForEach-Object {
   & $signtool.FullName sign /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 $_.FullName
 }

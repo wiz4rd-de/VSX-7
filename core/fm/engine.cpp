@@ -10,9 +10,9 @@
  *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  *   See the License for the specific language governing permissions and
  *   limitations under the License.
- * Modified for VDX: Mk I kernel, chain feedback, DAC stage, deterministic math, voice allocation and portamento per SPEC R-E3..R-E12.
+ * Modified for VSX-7: Mk I kernel, chain feedback, DAC stage, deterministic math, voice allocation and portamento per SPEC R-E3..R-E12.
  */
-// VDX sound engine (SPEC §7.1, R-E1..R-E14).
+// VSX-7 sound engine (SPEC §7.1, R-E1..R-E14).
 #include "fm/engine.h"
 
 #include <climits>
@@ -27,7 +27,7 @@
 #include "fm_op_kernel.h"
 #include "fm/msfa_sin.h"
 
-namespace vdx::fm {
+namespace vsx7::fm {
 
 const uint16_t kLogsin[1024] = {
 #include "fm/tables/logsin.inc"
@@ -861,4 +861,4 @@ int Engine::activeVoices() const {
 EngineDebug& Engine::debug() { return impl_->dbg; }
 Engine::Impl& Engine::impl() { return *impl_; }
 
-}  // namespace vdx::fm
+}  // namespace vsx7::fm

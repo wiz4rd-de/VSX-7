@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VDX licence and branding checks (SPEC R-L3, R-L4, R-L5).
+"""VSX-7 licence and branding checks (SPEC R-L3, R-L4, R-L5).
 
     python3 tools/licence_check.py              # R-L3: no copyleft licence text in tracked files
     python3 tools/licence_check.py --branding   # R-L5: no vendor names in ui/src, plugin/, plugin metadata
@@ -75,8 +75,8 @@ def branding_check() -> bool:
     # built plugin metadata, when present
     build = ROOT / "build"
     if build.exists():
-        for pat in ("**/VDX.vst3/Contents/Info.plist", "**/VDX.vst3/Contents/Resources/moduleinfo.json",
-                    "**/VDX.component/Contents/Info.plist", "**/VDX.app/Contents/Info.plist"):
+        for pat in ("**/VSX-7.vst3/Contents/Info.plist", "**/VSX-7.vst3/Contents/Resources/moduleinfo.json",
+                    "**/VSX-7.component/Contents/Info.plist", "**/VSX-7.app/Contents/Info.plist"):
             files += [p for p in build.glob(pat) if p.is_file()]
     for f in files:
         try:

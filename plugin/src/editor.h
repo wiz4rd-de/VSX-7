@@ -1,6 +1,6 @@
-// VDX editor (SPEC §5.1, §5.10, §14 UI bridge): a WebBrowserComponent showing
+// VSX-7 editor (SPEC §5.1, §5.10, §14 UI bridge): a WebBrowserComponent showing
 // the embedded UI (ui/dist) with native integration — the native function
-// `vdxCommand(json)` and the batched event `vdxEvents` (docs/PROTOCOL.md).
+// `vsx7Command(json)` and the batched event `vsx7Events` (docs/PROTOCOL.md).
 // Without a usable system web view it shows a plain label; the engine, MIDI,
 // automation and state keep working.
 #pragma once
@@ -11,19 +11,19 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
-class VdxProcessor;
+class Vsx7Processor;
 
-class VdxEditor final : public juce::AudioProcessorEditor {
+class Vsx7Editor final : public juce::AudioProcessorEditor {
  public:
   static constexpr int kBaseWidth = 1280;  // §5.1 canvas
   static constexpr int kBaseHeight = 1000;
   static constexpr int kMinWidth = 640, kMinHeight = 500;
   static constexpr int kMaxWidth = 2560, kMaxHeight = 2000;
 
-  explicit VdxEditor(VdxProcessor& processor);
-  ~VdxEditor() override;
+  explicit Vsx7Editor(Vsx7Processor& processor);
+  ~Vsx7Editor() override;
 
   void paint(juce::Graphics&) override;
   void resized() override;
@@ -43,11 +43,11 @@ class VdxEditor final : public juce::AudioProcessorEditor {
 
  private:
   class Browser;
-  VdxProcessor& processor_;
+  Vsx7Processor& processor_;
   std::unique_ptr<Browser> browser_;
   std::unique_ptr<juce::Label> fallback_;
 
-  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VdxEditor)
+  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Vsx7Editor)
 };
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

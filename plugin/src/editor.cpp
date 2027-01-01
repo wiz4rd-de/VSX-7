@@ -7,7 +7,7 @@
 #include "processor.h"
 #include "ui_resources.h"
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 namespace {
 
@@ -32,9 +32,9 @@ std::optional<juce::WebBrowserComponent::Resource> provide(const juce::String& p
 
 // The web view. Only the embedded UI may load: every other navigation is
 // refused, so the editor never touches the network (§3, §9.5).
-class VdxEditor::Browser final : public juce::WebBrowserComponent {
+class Vsx7Editor::Browser final : public juce::WebBrowserComponent {
  public:
-  Browser(const Options& o, VdxProcessor& p) : juce::WebBrowserComponent(o), processor_(p) {}
+  Browser(const Options& o, Vsx7Processor& p) : juce::WebBrowserComponent(o), processor_(p) {}
 
   bool pageAboutToLoad(const juce::String& url) override {
     const bool allowed = url.startsWith(getResourceProviderRoot()) || url.startsWith("about:");
@@ -45,14 +45,14 @@ class VdxEditor::Browser final : public juce::WebBrowserComponent {
   bool pageLoadHadNetworkError(const juce::String&) override { return false; }
 
  private:
-  VdxProcessor& processor_;
+  Vsx7Processor& processor_;
 };
 
-static Options makeOptions(VdxEditor& editor, VdxProcessor& processor) {
-  juce::Component::SafePointer<VdxEditor> safe(&editor);
+static Options makeOptions(Vsx7Editor& editor, Vsx7Processor& processor) {
+  juce::Component::SafePointer<Vsx7Editor> safe(&editor);
   Options o = Options{}
                   .withNativeIntegrationEnabled()
-                  .withNativeFunction("vdxCommand",
+                  .withNativeFunction("vsx7Command",
                                       [safe, &processor](const juce::Array<juce::var>& args,
                                                          juce::WebBrowserComponent::NativeFunctionCompletion done) {
                                         if (safe != nullptr && args.size() > 0) {
@@ -69,7 +69,7 @@ static Options makeOptions(VdxEditor& editor, VdxProcessor& processor) {
 #if JUCE_WINDOWS
   // WebView2 (Edge), user data under the application data directory.
   const auto webViewData = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-                               .getChildFile("VDX")
+                               .getChildFile("VSX-7")
                                .getChildFile("WebView2");
   o = o.withBackend(Options::Backend::webview2)
           .withWinWebView2Options(Options::WinWebView2{}
@@ -99,7 +99,7 @@ static bool webViewAvailable(const Options& o) {
 #endif
 }
 
-juce::Point<int> VdxEditor::sizeForZoom(int zoom) {
+juce::Point<int> Vsx7Editor::sizeForZoom(int zoom) {
   if (zoom >= 50 && zoom <= 200) return {kBaseWidth * zoom / 100, kBaseHeight * zoom / 100};
   // Fit: 100 % if it fits the screen, else the largest 10 % step that fits.
   juce::Rectangle<float> area(0.f, 0.f, float(kBaseWidth), float(kBaseHeight) + 64.f);
@@ -113,7 +113,7 @@ juce::Point<int> VdxEditor::sizeForZoom(int zoom) {
   return {kMinWidth, kMinHeight};
 }
 
-VdxEditor::VdxEditor(VdxProcessor& p) : juce::AudioProcessorEditor(p), processor_(p) {
+Vsx7Editor::Vsx7Editor(Vsx7Processor& p) : juce::AudioProcessorEditor(p), processor_(p) {
   setResizable(true, false);
   setResizeLimits(kMinWidth, kMinHeight, kMaxWidth, kMaxHeight);
   if (auto* c = getConstrainer()) c->setFixedAspectRatio(double(kBaseWidth) / double(kBaseHeight));
@@ -129,7 +129,7 @@ VdxEditor::VdxEditor(VdxProcessor& p) : juce::AudioProcessorEditor(p), processor
   } else {
     // §5.10
     fallback_ = std::make_unique<juce::Label>(juce::String(),
-                                              "VDX needs Microsoft Edge WebView2 / WebKitGTK to show its panel.");
+                                              "VSX-7 needs Microsoft Edge WebView2 / WebKitGTK to show its panel.");
     fallback_->setJustificationType(juce::Justification::centred);
     fallback_->setColour(juce::Label::textColourId, kLegend);
     fallback_->setFont(juce::FontOptions(18.0f));
@@ -138,31 +138,31 @@ VdxEditor::VdxEditor(VdxProcessor& p) : juce::AudioProcessorEditor(p), processor
   resized();
 }
 
-VdxEditor::~VdxEditor() {
+Vsx7Editor::~Vsx7Editor() {
   browser_.reset();
   processor_.editorClosed(this);
 }
 
-void VdxEditor::paint(juce::Graphics& g) { g.fillAll(kBody); }
+void Vsx7Editor::paint(juce::Graphics& g) { g.fillAll(kBody); }
 
-void VdxEditor::resized() {
+void Vsx7Editor::resized() {
   if (browser_) browser_->setBounds(getLocalBounds());
   if (fallback_) fallback_->setBounds(getLocalBounds().reduced(16));
 }
 
-void VdxEditor::sendEvents(const std::string& jsonArray) {
+void Vsx7Editor::sendEvents(const std::string& jsonArray) {
   if (browser_ && !jsonArray.empty())
-    browser_->emitEventIfBrowserIsVisible("vdxEvents", juce::var(juce::String::fromUTF8(jsonArray.c_str())));
+    browser_->emitEventIfBrowserIsVisible("vsx7Events", juce::var(juce::String::fromUTF8(jsonArray.c_str())));
 }
 
-void VdxEditor::focusWebView() {
+void Vsx7Editor::focusWebView() {
   if (browser_ && browser_->isShowing()) browser_->grabKeyboardFocus();
 }
 
-void VdxEditor::zoomSettingChanged(int zoom) {
+void Vsx7Editor::zoomSettingChanged(int zoom) {
   if (zoom < 50 || zoom > 200) return;
   const auto size = sizeForZoom(zoom);
   setSize(size.x, size.y);
 }
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

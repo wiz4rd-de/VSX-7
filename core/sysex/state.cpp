@@ -3,9 +3,9 @@
 #include <cstring>
 
 #include "sysex/sysex.h"
-#include "vdx/params.h"
+#include "vsx7/params.h"
 
-namespace vdx::state {
+namespace vsx7::state {
 
 namespace {
 
@@ -107,7 +107,7 @@ size_t blobBytesV1() { return kBlobV1; }
 size_t write(const Persist& s, uint8_t* dst, size_t cap) {
   if (!dst || cap < kBlobV1) return 0;
   Writer w{dst};
-  w.bytes("VDX1", 4);
+  w.bytes("VSX7", 4);
   w.u8(uint8_t(kVersion & 0xFF));
   w.u8(uint8_t(kVersion >> 8));
   w.u8(0);
@@ -141,7 +141,7 @@ size_t write(const Persist& s, uint8_t* dst, size_t cap) {
 ReadResult validate(const uint8_t* d, size_t len) {
   if (len == 0) return ReadResult::Empty;
   if (!d || len < kHeaderBytes + 4) return ReadResult::Reset;
-  if (std::memcmp(d, "VDX1", 4) != 0) return ReadResult::Reset;
+  if (std::memcmp(d, "VSX7", 4) != 0) return ReadResult::Reset;
   if (sysex::crc32(d, len - 4) != readU32(d + len - 4)) return ReadResult::Reset;
   const unsigned version = unsigned(d[4]) | (unsigned(d[5]) << 8);
   if (version == kVersion) return len == kBlobV1 ? ReadResult::Ok : ReadResult::Reset;
@@ -158,4 +158,4 @@ ReadResult read(const uint8_t* d, size_t len, Persist& out) {
   return v;
 }
 
-}  // namespace vdx::state
+}  // namespace vsx7::state

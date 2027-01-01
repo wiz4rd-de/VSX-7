@@ -1,4 +1,4 @@
-# VDX CI (SPEC §15.1). Runs once per phase (owner rule): the full suite on pull
+# VSX-7 CI (SPEC §15.1). Runs once per phase (owner rule): the full suite on pull
 # requests into main (pushes to an open PR re-run it — batch fixes), plus a
 # manual re-run. Never on pushes to development branches. The post-merge smoke
 # test lives in smoke.yml; signing and packaging live in release.yml (D-PL17).
@@ -80,7 +80,7 @@ jobs:
           echo "PLUGINVAL=$RUNNER_TEMP/pv/$exe" >> "$GITHUB_ENV"
       - name: Configure
         shell: bash
-        run: cmake -S . -B build ${{ matrix.configure }} -DVDX_BUILD_PLUGIN=ON -DVDX_BUILD_TESTS=ON -DVDX_PLUGINVAL="$PLUGINVAL"
+        run: cmake -S . -B build ${{ matrix.configure }} -DVSX7_BUILD_PLUGIN=ON -DVSX7_BUILD_TESTS=ON -DVSX7_PLUGINVAL="$PLUGINVAL"
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Register the AU (macOS)
@@ -95,11 +95,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vdx-${{ runner.os }}
+          name: vsx7-${{ runner.os }}
           path: |
-            build/plugin/VDX_artefacts/**/Standalone
-            build/plugin/VDX_artefacts/**/VST3
-            build/plugin/VDX_artefacts/**/AU
+            build/plugin/VSX7_artefacts/**/Standalone
+            build/plugin/VSX7_artefacts/**/VST3
+            build/plugin/VSX7_artefacts/**/AU
           if-no-files-found: ignore
 
   wasm:
@@ -119,11 +119,11 @@ jobs:
         run: |
           source "$HOME/emsdk/emsdk_env.sh"
           sudo apt-get install -y ninja-build
-          emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DVDX_BUILD_TESTS=ON
+          emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_TESTS=ON
           cmake --build build-wasm --parallel
           ctest --test-dir build-wasm --output-on-failure
       - name: WASM benchmark (AC-N1.1, < 25 % of real time)
-        run: node build-wasm/tools/bench/vdx_bench.js --limit 25
+        run: node build-wasm/tools/bench/vsx7_bench.js --limit 25
 
   web:
     name: Web UI (Vitest, Playwright Chromium + WebKit)

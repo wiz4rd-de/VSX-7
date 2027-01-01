@@ -1,13 +1,13 @@
-// VDX sound engine (SPEC §7.1). Single-threaded: owned and driven by vdx::Core
+// VSX-7 sound engine (SPEC §7.1). Single-threaded: owned and driven by vsx7::Core
 // on the audio thread. Renders blocks of kBlock samples at the engine rate
 // (49,096 Hz, or the host rate when "render at host rate" is on).
 #pragma once
 
 #include <cstdint>
 
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
-namespace vdx::fm {
+namespace vsx7::fm {
 
 // Function parameters 64..77 as the engine needs them (§4.2).
 struct FunctionState {
@@ -86,4 +86,4 @@ class Engine {
   Impl* impl_;
 };
 
-}  // namespace vdx::fm
+}  // namespace vsx7::fm

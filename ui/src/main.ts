@@ -13,7 +13,7 @@ if (juce) {
 }
 boot();
 // The web build: load the WASM core, restore state, show the start card (§5.9).
-if (!juce) void startWeb({ test: import.meta.env.VITE_VDX_TEST === '1' });
+if (!juce) void startWeb({ test: import.meta.env.VITE_VSX7_TEST === '1' });
 
 export { setBackend } from './bridge';
 export { showStartCard, showFatalError } from './web/webstate.svelte';

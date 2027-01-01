@@ -1,14 +1,14 @@
-// vdx::Core — all synth and front-panel state (SPEC §9.4). Single-threaded:
-// only the audio thread touches it, through vdx::Instrument.
+// vsx7::Core — all synth and front-panel state (SPEC §9.4). Single-threaded:
+// only the audio thread touches it, through vsx7::Instrument.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 
 #include "fm/engine.h"
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
-namespace vdx {
+namespace vsx7 {
 
 // Implemented by Instrument: the lock-free event queue and payload pool.
 class EventSink {
@@ -76,4 +76,4 @@ class Core {
   Impl* impl_;
 };
 
-}  // namespace vdx
+}  // namespace vsx7

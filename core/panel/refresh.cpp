@@ -1,4 +1,4 @@
-// Engine sync, diff-based event emission (vdx.h EvType), timers, meters and
+// Engine sync, diff-based event emission (vsx7.h EvType), timers, meters and
 // the R-S5 snapshot. After every command, MIDI message and block the core
 // compares its state with what it last emitted and reports the differences.
 #include <cmath>
@@ -7,7 +7,7 @@
 #include "panel/core_impl.h"
 #include "panel/format.h"
 
-namespace vdx {
+namespace vsx7 {
 
 using namespace params;
 
@@ -596,4 +596,4 @@ void Core::Impl::meters() {
   push(e);
 }
 
-}  // namespace vdx
+}  // namespace vsx7

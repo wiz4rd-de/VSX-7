@@ -1,6 +1,6 @@
 // AC-E1.4: bit-exact DAC tap goldens (native on every OS and in WASM).
 // Regenerate (only together with an intended engine change):
-//   VDX_UPDATE_GOLDENS=1 ./vdx_tests "AC-E1.4*"
+//   VSX7_UPDATE_GOLDENS=1 ./vsx7_tests "AC-E1.4*"
 #include <catch_amalgamated.hpp>
 
 #include <cstdlib>
@@ -15,8 +15,8 @@
 #include "sysex/default_bank.h"
 #include "sysex/voice.h"
 
-using namespace vdx;
-using namespace vdxtest;
+using namespace vsx7;
+using namespace vsx7test;
 
 namespace {
 
@@ -80,14 +80,14 @@ std::string render(const Case& c, size_t& samples) {
   return h.hex();
 }
 
-const char* kManifest = VDX_SOURCE_DIR "/tests/golden/dac_taps.sha256";
+const char* kManifest = VSX7_SOURCE_DIR "/tests/golden/dac_taps.sha256";
 
 }  // namespace
 
 TEST_CASE("AC-E1.4 DAC tap streams are bit-identical to the committed goldens", "[tier1][golden]") {
   const auto all = cases();
   REQUIRE(all.size() == 59);
-  const char* update = std::getenv("VDX_UPDATE_GOLDENS");
+  const char* update = std::getenv("VSX7_UPDATE_GOLDENS");
   if (update && std::string(update) == "1") {
     std::ofstream f(kManifest);
     f << "# name samples sha256(int32 little-endian DAC tap at 49096 Hz) — AC-E1.4\n";

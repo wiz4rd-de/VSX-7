@@ -3,7 +3,7 @@
 #include <cctype>
 #include <cstring>
 
-namespace vdx::plugin {
+namespace vsx7::plugin {
 
 const EmbeddedFile* findEmbeddedFile(const std::string& requestPath) {
   std::string path = requestPath;
@@ -39,4 +39,4 @@ const char* mimeTypeFor(const std::string& path) {
   return "application/octet-stream";
 }
 
-}  // namespace vdx::plugin
+}  // namespace vsx7::plugin

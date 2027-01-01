@@ -1,4 +1,4 @@
-// vdx::Instrument: queues, MIDI scheduling, resampling, output stage (SPEC
+// vsx7::Instrument: queues, MIDI scheduling, resampling, output stage (SPEC
 // §7.1 R-E1, R-E10, R-E15; §9.4).
 //
 // Timing model. Host sample h maps to engine time h * engineRate / hostRate.
@@ -21,9 +21,9 @@
 #include "core.h"
 #include "util/midi_parser.h"
 #include "util/spsc.h"
-#include "vdx/vdx.h"
+#include "vsx7/vsx7.h"
 
-namespace vdx {
+namespace vsx7 {
 
 namespace {
 constexpr size_t kCmdQueue = 4096;
@@ -382,4 +382,4 @@ const Core& Instrument::core() const { return impl_->core; }
 double Instrument::hostRate() const { return impl_->hostRate; }
 uint32_t Instrument::droppedEvents() const { return impl_->dropped.load(); }
 
-}  // namespace vdx
+}  // namespace vsx7

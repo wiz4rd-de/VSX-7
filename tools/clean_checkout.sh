@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AC-B1: build and test VDX from a clean checkout with the README commands.
+# AC-B1: build and test VSX-7 from a clean checkout with the README commands.
 #
 #   tools/clean_checkout.sh [repo-url-or-path] [work-dir]
 #
@@ -9,10 +9,10 @@
 # emcc is on PATH. Exit status is non-zero on the first failure.
 set -euo pipefail
 src="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
-work="${2:-$(mktemp -d -t vdx-clean)}"
+work="${2:-$(mktemp -d -t vsx7-clean)}"
 echo "AC-B1 clean checkout: $src -> $work"
-git clone --recursive --quiet "$src" "$work/vdx"
-cd "$work/vdx"
+git clone --recursive --quiet "$src" "$work/vsx7"
+cd "$work/vsx7"
 
 gen=()
 command -v ninja >/dev/null 2>&1 && gen=(-G Ninja)
@@ -26,7 +26,7 @@ ctest --test-dir build --output-on-failure
 
 if command -v emcc >/dev/null 2>&1; then
   echo "== wasm: core tests under Node"
-  emcmake cmake -S . -B build-wasm "${gen[@]}" -DCMAKE_BUILD_TYPE=Release -DVDX_BUILD_TESTS=ON
+  emcmake cmake -S . -B build-wasm "${gen[@]}" -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_TESTS=ON
   cmake --build build-wasm --parallel
   ctest --test-dir build-wasm --output-on-failure
   echo "== web module"
@@ -37,4 +37,4 @@ fi
 
 echo "== ui"
 (cd ui && npm ci && npm run check && npm test && npm run contrast && npm run build && npm run raster-check)
-echo "AC-B1: all steps passed in $work/vdx"
+echo "AC-B1: all steps passed in $work/vsx7"

@@ -7,7 +7,7 @@
 
 #include "sysex/sysex.h"
 
-namespace vdx::bridge {
+namespace vsx7::bridge {
 
 // ---- JSON -------------------------------------------------------------
 
@@ -652,4 +652,4 @@ std::string Bridge::voiceName(int bank, int slot) const {
   return names_[bank][slot - 1];
 }
 
-}  // namespace vdx::bridge
+}  // namespace vsx7::bridge

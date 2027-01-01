@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the committed integer tables of the VDX engine (SPEC R-E3, §14).
+"""Generate the committed integer tables of the VSX-7 engine (SPEC R-E3, §14).
 
     python3 tools/gen_tables.py          # write core/fm/tables/*.inc
     python3 tools/gen_tables.py --check  # fail if the committed tables differ

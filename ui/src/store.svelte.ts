@@ -10,7 +10,7 @@ import type {
   NoticeCode,
   PanelModeName,
   SettingId,
-  VdxEvent,
+  Vsx7Event,
 } from './protocol';
 import { VOICE_PARAMS, functionDefault, GLOBAL_RANGE } from './params';
 
@@ -32,7 +32,7 @@ function initialGlobals(): Record<GlobalId, Value> {
   return g;
 }
 
-export class VdxStore {
+export class Vsx7Store {
   /** True once the first snapshot has been applied completely (R-S5). */
   ready = $state(false);
   params = $state<number[]>(new Array(VOICE_PARAMS).fill(0));
@@ -105,11 +105,11 @@ export class VdxStore {
   private dumpTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ---- Event application -------------------------------------------------
-  apply(events: readonly VdxEvent[]): void {
+  apply(events: readonly Vsx7Event[]): void {
     for (const ev of events) this.applyOne(ev);
   }
 
-  applyOne(ev: VdxEvent): void {
+  applyOne(ev: Vsx7Event): void {
     switch (ev.e) {
       case 'param':
         if (ev.i >= 0 && ev.i < VOICE_PARAMS) {
@@ -300,4 +300,4 @@ export function rejectedText(name: string): string {
   return `Not a voice or bank file: ${name}`;
 }
 
-export const store = new VdxStore();
+export const store = new Vsx7Store();
