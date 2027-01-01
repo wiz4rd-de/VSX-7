@@ -1,7 +1,7 @@
 // AC-E1.4: bit-exact DAC tap goldens (native on every OS and in WASM).
 // Regenerate (only together with an intended engine change):
 //   VSX7_UPDATE_GOLDENS=1 ./vsx7_tests "AC-E1.4*"
-#include <catch_amalgamated.hpp>
+#include <catch2/catch_all.hpp>
 
 #include <cstdlib>
 #include <fstream>

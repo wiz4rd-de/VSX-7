@@ -11,7 +11,7 @@ set -euo pipefail
 src="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 work="${2:-$(mktemp -d -t vsx7-clean)}"
 echo "AC-B1 clean checkout: $src -> $work"
-git clone --recursive --quiet "$src" "$work/vsx7"
+git clone --quiet "$src" "$work/vsx7"
 cd "$work/vsx7"
 
 gen=()
@@ -26,7 +26,7 @@ ctest --test-dir build --output-on-failure
 
 if command -v emcc >/dev/null 2>&1; then
   echo "== wasm: core tests under Node"
-  emcmake cmake -S . -B build-wasm "${gen[@]}" -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_TESTS=ON
+  emcmake cmake -S . -B build-wasm "${gen[@]}" -DCMAKE_BUILD_TYPE=Release -DTEMPLATE_BUILD_TESTS=ON
   cmake --build build-wasm --parallel
   ctest --test-dir build-wasm --output-on-failure
   echo "== web module"

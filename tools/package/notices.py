@@ -4,16 +4,16 @@
 The file holds VSX-7's own licence and the licence text of every third-party
 component compiled into the plugin and standalone builds: the components in
 docs/LICENSES.md, plus the code that JUCE vendors in the modules VSX-7 links.
-That JUCE list comes from JUCE's own SPDX inventory (third_party/JUCE/JUCE.spdx.json)
+That JUCE list comes from JUCE's own SPDX inventory (JUCE.spdx.json in the JUCE
+checkout that the build tree uses)
 and the module dependency closure, so it follows JUCE updates by itself; the
 script fails when it cannot find a licence file, rather than ship an
 incomplete notice.
 
-    python3 tools/package/notices.py --out NOTICES.txt
-    python3 tools/package/notices.py --install build/plugin/plugin/VSX7_artefacts/Release
-    python3 tools/package/notices.py --install <dir> --webview2-license <NuGet package>/LICENSE.txt
+    python3 tools/package/notices.py <build-dir> --out NOTICES.txt
+    python3 tools/package/notices.py <build-dir> --install <build-dir>/plugins/VSX-7/VSX-7_artefacts/Release
 
---install writes NOTICES.txt into each built bundle (app, VST3, AU) or next to
+--install writes NOTICES.txt into each built bundle (app, VST3, AU, LV2) or next to
 the standalone executable, before signing, so the notice travels with every
 binary however it is distributed.
 """
@@ -25,14 +25,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JUCE = ROOT / "third_party" / "JUCE"
+
+# Set by locate_dependencies().
+JUCE = Path()
+CORE = Path()
 
 # Vendored JUCE packages inside linked modules that are not compiled into VSX-7.
 NOT_COMPILED = {
     "ASIO SDK": "JUCE_ASIO is off",
     "Oboe": "Android only",
     "AAX SDK": "VSX-7 builds no AAX",
-    "LV2": "plugin hosting is off",
     "lilv": "plugin hosting is off",
     "serd": "plugin hosting is off",
     "sord": "plugin hosting is off",
@@ -66,8 +68,22 @@ def juce_version() -> str:
     return m.group(1) if m else "unknown"
 
 
+def locate_dependencies(build: Path) -> None:
+    """The checkouts that the build tree was configured with."""
+    global JUCE, CORE
+    cache = build / "CMakeCache.txt"
+    if not cache.is_file():
+        fail(f"{build} is not a configured build directory")
+    entries = dict(re.findall(r"^([A-Za-z0-9_.-]+):[A-Z]+=(.*)$", cache.read_text(errors="replace"), re.M))
+    JUCE = Path(entries.get("JUCE_SOURCE_DIR", ""))
+    CORE = Path(entries.get("TEMPLATE_CORE_SOURCE_DIR") or entries.get("FETCHCONTENT_SOURCE_DIR_AUDIOPLUGINSCORE", ""))
+    for name, path in (("JUCE", JUCE), ("AudioPluginsCore", CORE)):
+        if not (path / "CMakeLists.txt").is_file():
+            fail(f"{cache} does not say where {name} is")
+
+
 def linked_modules() -> set:
-    text = (ROOT / "plugin" / "CMakeLists.txt").read_text()
+    text = (CORE / "cmake" / "AddTemplatePlugin.cmake").read_text()
     start = {m for m in re.findall(r"juce::(juce_[a-z0-9_]+)", text) if not m.startswith("juce_recommended")}
     start.add("juce_audio_plugin_client")  # the format wrappers
     seen, todo = set(), sorted(start)
@@ -94,7 +110,7 @@ def licence_file(directory: Path) -> Path:
             return f
     if (directory / "README").is_file():  # the IJG terms live in jpglib/README
         return directory / "README"
-    fail(f"no licence file in {directory.relative_to(ROOT)}")
+    fail(f"no licence file in {directory}")
 
 
 def juce_vendored(modules: set) -> list:
@@ -118,10 +134,9 @@ def section(title: str, licence: str, body: str) -> str:
     return f"{RULE}\n{title}\nLicence: {licence}\n{RULE}\n\n{body}\n\n"
 
 
-def build(webview2_license) -> str:
-    ui = ROOT / "ui" / "node_modules"
+def build() -> str:
     msfa = ROOT / "core" / "fm" / "third_party" / "msfa"
-    fonts = ROOT / "ui" / "src" / "fonts"
+    fonts = ROOT / "plugins" / "VSX-7" / "resources"
     parts = [
         f"VSX-7 {vsx7_version()}: licence notices\n\n"
         "VSX-7's own code is released under the MIT License (first section).\n"
@@ -143,15 +158,10 @@ def build(webview2_license) -> str:
         section("MSFA (Music Synthesizer for Android, via Dexed)", "Apache-2.0",
                 read(msfa / "NOTICE") + "\n\n" + read(msfa / "LICENSE-2.0.txt")),
         section("r8brain-free-src", "MIT", read(ROOT / "third_party" / "r8brain" / "LICENSE")),
-        section("Svelte", "MIT", read(ui / "svelte" / "LICENSE.md")),
-        section("clsx (Svelte runtime dependency)", "MIT", read(ui / "clsx" / "license")),
-        section("esm-env (Svelte runtime dependency)", "MIT", read(ui / "esm-env" / "LICENSE")),
+        section("AudioPluginsCore", "MIT", read(CORE / "LICENSE")),
         section("Barlow Condensed", "SIL OFL 1.1", read(fonts / "OFL-BarlowCondensed.txt")),
         section("Oswald", "SIL OFL 1.1", read(fonts / "OFL-Oswald.txt")),
     ]
-    if webview2_license:
-        parts.append(section("Microsoft WebView2 SDK (static loader, Windows)",
-                             "BSD-3-Clause", read(Path(webview2_license))))
     return "".join(parts).rstrip() + "\n"
 
 
@@ -160,6 +170,8 @@ def install(text: str, artefacts: Path) -> None:
     for bundle in ("Standalone/VSX-7.app", "VST3/VSX-7.vst3", "AU/VSX-7.component"):
         if (artefacts / bundle).is_dir():
             targets.append(artefacts / bundle / "Contents" / "Resources")
+    if (artefacts / "LV2" / "VSX-7.lv2").is_dir():
+        targets.append(artefacts / "LV2" / "VSX-7.lv2")
     if not (artefacts / "Standalone" / "VSX-7.app").exists() and (artefacts / "Standalone").is_dir():
         targets.append(artefacts / "Standalone")  # Windows/Linux: next to the executable
     if not targets:
@@ -172,14 +184,14 @@ def install(text: str, artefacts: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("build", type=Path, help="configured build directory of the plugins")
     ap.add_argument("--out", type=Path, help="write NOTICES.txt to this path")
-    ap.add_argument("--install", type=Path, help="VSX7_artefacts/<config> directory to install NOTICES.txt into")
-    ap.add_argument("--webview2-license", help="LICENSE.txt of the Microsoft.Web.WebView2 NuGet package (Windows);"
-                    " its NOTICE.txt covers the SDK's .NET code generator, not the static loader")
+    ap.add_argument("--install", type=Path, help="VSX-7_artefacts/<config> directory to install NOTICES.txt into")
     args = ap.parse_args()
     if not args.out and not args.install:
         ap.error("give --out and/or --install")
-    text = build(args.webview2_license)
+    locate_dependencies(args.build)
+    text = build()
     if args.out:
         args.out.write_text(text, encoding="utf-8")
         print(f"notices: wrote {args.out}")

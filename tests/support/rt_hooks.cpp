@@ -62,7 +62,7 @@ static void vsx7MallocLogger(uint32_t type, uintptr_t, uintptr_t, uintptr_t, uin
 }
 #endif
 
-#if defined(__linux__) && defined(__GLIBC__)
+#if defined(__linux__) && defined(__GLIBC__) && !defined(__SANITIZE_ADDRESS__)  // ASan brings its own malloc
 extern "C" void* __libc_malloc(size_t);
 extern "C" void* __libc_calloc(size_t, size_t);
 extern "C" void* __libc_realloc(void*, size_t);

@@ -1,5 +1,5 @@
 // Tier 1: engine behaviour measured on the internal-rate output (SPEC §13.1).
-#include <catch_amalgamated.hpp>
+#include <catch2/catch_all.hpp>
 
 #include <algorithm>
 #include <cmath>

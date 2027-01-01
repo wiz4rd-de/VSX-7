@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { setBackend, send, sendSoon, flush, resetBridge, createJuceBackend, parseEventPayload } from '../src/bridge';
+import { setBackend, send, sendSoon, flush, resetBridge } from '../src/bridge';
 import { Vsx7Store } from '../src/store.svelte';
 import type { Command, Vsx7Event } from '../src/protocol';
 import type { Backend } from '../src/bridge';
@@ -70,53 +70,6 @@ describe('bridge (docs/PROTOCOL.md)', () => {
     await new Promise((r) => setTimeout(r, 40));
     expect(b.sent).toEqual([{ t: 'setFunc', i: 69, v: 50 }]);
   });
-
-  it('JUCE backend: native function vsx7Command with one JSON string; event vsx7Events with a JSON array string', () => {
-    const emitted: { id: string; payload: unknown }[] = [];
-    const listeners: Record<string, (p: unknown) => void> = {};
-    const win = {
-      __JUCE__: {
-        initialisationData: { __juce__functions: ['vsx7Command'] },
-        backend: {
-          emitEvent: (id: string, payload: unknown) => emitted.push({ id, payload }),
-          addEventListener: (id: string, fn: (p: unknown) => void) => (listeners[id] = fn),
-        },
-      },
-    };
-    const juce = createJuceBackend(win);
-    expect(juce?.kind).toBe('juce');
-    const s = new Vsx7Store();
-    setBackend(juce!, s);
-    send({ t: 'button', id: 7, down: true });
-    expect(emitted[0]).toEqual({
-      id: '__juce__invoke',
-      payload: { name: 'vsx7Command', params: ['{"t":"snapshot"}'], resultId: 0 },
-    });
-    expect(emitted[1].payload).toEqual({ name: 'vsx7Command', params: ['{"t":"button","id":7,"down":true}'], resultId: 1 });
-    listeners.vsx7Events(JSON.stringify([{ e: 'led', v: 7, dot: true }, { e: 'snapshotEnd' }]));
-    expect(s.led).toEqual({ v: 7, dot: true });
-    expect(s.ready).toBe(true);
-    // An immediate reply (the return value of vsx7Command) is applied like an event batch.
-    send({ t: 'importFile', name: 'x.syx', b64: '' });
-    listeners.__juce__complete({ promiseId: 2, result: '[{"e":"import","kind":"bank","name":"x.syx"}]' });
-    expect(s.importChoice).toEqual({ name: 'x.syx' });
-    listeners.__juce__complete({ promiseId: 2, result: '[{"e":"led","v":1,"dot":false}]' });
-    expect(s.led.v).toBe(7); // each reply is delivered once
-    listeners.__juce__complete({ promiseId: 1, result: '' });
-    expect(createJuceBackend({})).toBeNull();
-    expect(createJuceBackend({ __JUCE__: { backend: win.__JUCE__.backend, initialisationData: { __juce__functions: [] } } })).toBeNull();
-  });
-
-  it('parses event payloads given as JSON strings or arrays, ignoring garbage', () => {
-    expect(parseEventPayload('[{"e":"snapshotEnd"}]')).toEqual([{ e: 'snapshotEnd' }]);
-    expect(parseEventPayload([{ e: 'snapshotEnd' }])).toEqual([{ e: 'snapshotEnd' }]);
-    expect(parseEventPayload('not json')).toEqual([]);
-    expect(parseEventPayload({})).toEqual([]);
-  });
-});
-
-describe('store event application', () => {
-  afterEach(() => vi.useRealTimers());
 
   it('applies every event type in order', () => {
     const s = new Vsx7Store();

@@ -464,9 +464,9 @@ Unplugged devices disappear from the lists without an error. Settings changes ap
 | Not cross-origin isolated, no AudioWorklet, or WASM failed to load | The UI is replaced by a centred message naming the problem and how to fix it, for example: "VSX-7 needs to be opened from http://localhost:5173 (cross-origin isolation is off)." |
 | No audio output possible (the context fails to start) | "No audio output available." Everything else stays usable. |
 
-### 5.10 Plugin and standalone fallback
+### 5.10 Plugin and standalone interface
 
-If the system web view (WebView2 / WebKitGTK) is missing, the editor shows a plain JUCE label: "VSX-7 needs Microsoft Edge WebView2 / WebKitGTK to show its panel." The engine, MIDI, automation and state keep working.
+The desktop builds draw the same canvas with JUCE components. They need no web view and no browser engine, so there is no fallback screen (owner decision, D-PL8).
 
 ---
 
@@ -1130,7 +1130,7 @@ Front-panel legends and button numbers are exempt, as a hardware replica, and ke
 
 | Source | Licence | Rule |
 | --- | --- | --- |
-| JUCE 9.x | Starter EULA | Git submodule, unmodified |
+| JUCE 9.x | Starter EULA | Fetched by AudioPluginsCore at a pinned version, unmodified |
 | VST3 SDK | MIT | Via JUCE |
 | Dexed `source/msfa/*` except `tuning.cc/.h` | Apache-2.0 | Copy into `core/fm/third_party/msfa/`; keep headers; add a NOTICE file |
 | Dexed `source/msfa/tuning.cc/.h` | No licence header | Do not copy. Replace with a standard-tuning stub (`midinote → logfreq`, as in Google's original MSFA `dx7note.cc`) |
@@ -1144,7 +1144,6 @@ Front-panel legends and button numbers are exempt, as a hardware replica, and ke
 | pluginval | GPL-3.0 | Downloaded by CI as a separate tool; never in the repo, never linked |
 
 **R-L3 Licence check (CI).** The build fails if any git-tracked file contains "GNU General Public License" or "GNU Affero". These are excluded from the check:
-- the JUCE submodule;
 - `tools/oracle/`;
 - `docs/LICENSES.md`, which names licences.
 
@@ -1211,7 +1210,7 @@ It lists the build and test tools separately.
 - **Desktop:**
   - macOS 13+ (universal binary): Standalone, VST3, AU.
   - Windows 10 22H2+ / 11 x64: Standalone, VST3.
-  - Ubuntu 24.04 x64 with webkit2gtk-4.1: Standalone, VST3.
+  - Ubuntu 24.04 x64: Standalone, VST3, LV2.
 - **Web:**
   - Chrome and Edge (current), with Web MIDI.
   - Safari 17+, with the computer keyboard only.
@@ -1219,18 +1218,20 @@ It lists the build and test tools separately.
 
 ### 9.3 Plugin identity (never change the codes or bundle ID after the first saved DAW project)
 
+Set through `add_template_plugin()` of AudioPluginsCore and the vendor settings in `CMakeLists.txt` (D-PL21). In JUCE's terms:
+
 ```cmake
-juce_add_plugin(VSX7
+juce_add_plugin(VSX-7
     PRODUCT_NAME              "VSX-7"
     PLUGIN_NAME               "VSX-7"
     VERSION                   0.1.0
     COMPANY_NAME              "Marco Funk"
     COMPANY_COPYRIGHT         "© 2026 Marco Funk"
-    BUNDLE_ID                 io.github.wiz4rd-de.vsx7
+    BUNDLE_ID                 io.github.wiz4rd-de.VSX-7
     PLUGIN_MANUFACTURER_CODE  Mfnk
     PLUGIN_CODE               Vsxf
     DESCRIPTION               "6-operator FM synthesizer"
-    FORMATS                   Standalone VST3 AU
+    FORMATS                   Standalone VST3 AU LV2   # AU: macOS, LV2: Linux
     IS_SYNTH                  TRUE
     NEEDS_MIDI_INPUT          TRUE
     NEEDS_MIDI_OUTPUT         TRUE
@@ -1238,11 +1239,9 @@ juce_add_plugin(VSX7
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     VST3_CATEGORIES           Instrument Synth
     AU_MAIN_TYPE              kAudioUnitType_MusicDevice
-    NEEDS_WEBVIEW2            TRUE
-    NEEDS_WEB_BROWSER         TRUE
+    NEEDS_WEB_BROWSER         FALSE
     MICROPHONE_PERMISSION_ENABLED FALSE
-    HARDENED_RUNTIME_ENABLED  TRUE
-    COPY_PLUGIN_AFTER_BUILD   TRUE)
+    HARDENED_RUNTIME_ENABLED  TRUE)
 ```
 
 - **Buses:** no audio input. The output is stereo (or mono if the host asks), carrying the mono engine signal on every channel.
@@ -1253,8 +1252,8 @@ These were chosen by the owner. The tests rely on them.
 
 - **Stack:**
   - Engine and front-panel logic: one C++17 static library, `vsx7_core`, with no JUCE dependency, used unchanged by the plugin and (compiled with Emscripten) by the web build.
-  - Desktop shell: JUCE 9 `AudioProcessor`. UI: `WebBrowserComponent`.
-  - UI: **Svelte 5 + TypeScript**, one bundle for all builds.
+  - Desktop shell: JUCE 9 `AudioProcessor`. UI: JUCE components (owner decision, D-PL8).
+  - Web UI: **Svelte 5 + TypeScript**.
 - **Threading.** `vsx7_core` owns all state: the edit buffer, banks, function parameters, panel globals and front-panel state. Only the audio thread touches it.
   - Other threads talk to it through fixed-size, lock-free, allocation-free queues: commands in, events out.
   - Commands and events are applied in order. A command posted before a `render()` call takes effect in that call.
@@ -1295,7 +1294,6 @@ None. VSX-7 uses no APIs, accounts or keys. These local platform services have d
 | Audio devices (standalone) | JUCE device selector; no device → silent |
 | Web Audio | §5.9 |
 | Web MIDI | §5.8 |
-| WebView2 / WebKitGTK | §5.10 |
 | IndexedDB / file system | F-15 |
 
 **For tests:**
@@ -1361,7 +1359,7 @@ None. VSX-7 uses no APIs, accounts or keys. These local platform services have d
 
 Every criterion is an automated test whose name contains its AC ID. Unless a criterion says otherwise:
 - **Core criteria** (Catch2) run natively and under WASM (Node 26, the same test binary compiled with emcc), with identical expectations.
-- **UI criteria** run with Playwright against the web build in Chromium and WebKit on Linux.
+- **UI criteria** run with Playwright against the web build in Chromium and WebKit on Linux. The desktop interface has Catch2 tests for the criteria that are about operating it (names with "desktop").
 - **Keyboard criteria** run in Vitest.
 
 **Reference test voice.** Where a criterion says "test voice", it means: INIT VOICE (R-P10), algorithm 32, OP1 only (OP2–6 output level 0), velocity 100, note 60, Mk I mode with the DAC off, measured on the internal-rate engine output before the output stage.
@@ -1487,7 +1485,7 @@ Every criterion is an automated test whose name contains its AC ID. Unless a cri
 | AC-SC3 | `ui/dist` | Inspected | No png/jpg/gif/webp/bmp files and no `data:image/` raster URIs |
 | AC-L1.1 | The repo | The licence check runs; then a test plants "GNU General Public License" in a first-party file | Passes; fails |
 | AC-L4.1 | `docs/LICENSES.md` | Inspected | Contains every R-L4 entry |
-| AC-L5.1 | `ui/src`, `plugin/`, built plugin metadata | Grep for `YAMAHA` and `DX7` | No hits, except the bank-manager file-filter text and `docs/` |
+| AC-L5.1 | `ui/src`, `plugins/`, built plugin metadata | Grep for `YAMAHA` and `DX7` | No hits, except the bank-manager file-filter text and `docs/` |
 | AC-B1 | A clean checkout | The README commands run on macOS, Windows, Ubuntu, and the emcc build | All targets build and all tests pass |
 | AC-B2 | `npm run web` | The page is opened (Chromium, WebKit) | It is served on `http://localhost:5173` with COOP/COEP headers. A computer-keyboard key gives analyser RMS > −60 dBFS. In Chromium, a mocked Web MIDI note does the same. |
 | AC-N1.1 | §9.1 benchmarks | Run in CI | Native < 5 % and WASM < 25 % of real time; µs per block reported in the CI log |
@@ -1519,7 +1517,7 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
   - **Messages:** `Command`/`Event`/`StateBlob` structures. Recommended: ≤ 32-byte PODs, with bulk payloads in preallocated slot pools.
   - **Host state save:** how state is snapshotted for a host save on the message thread. Recommended: a double-buffered snapshot published by the audio thread.
   - **UI bridge.** Recommended:
-    - desktop: JUCE `WebBrowserComponent` with `withNativeIntegrationEnabled`, a resource provider serving `ui/dist` from BinaryData, a native function `vsx7Command(json)`, and an event `vsx7Events` (batched);
+    - desktop: the same JSON messages by function call on the message thread (docs/PROTOCOL.md);
     - web: `AudioWorkletNode.port` with transferable typed arrays.
 - **State blob field layout** (documented in `docs/STATE.md`).
 - **Bit-exactness technique.** Recommended:
@@ -1530,10 +1528,10 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
 
   ```
   vsx7/
-    CMakeLists.txt            # options VSX7_BUILD_PLUGIN / VSX7_BUILD_WEB / VSX7_BUILD_TESTS
+    CMakeLists.txt            # options VSX7_BUILD_PLUGIN / VSX7_BUILD_WEB / TEMPLATE_BUILD_TESTS
     core/include/vsx7/ core/fm/ core/fm/third_party/msfa/ core/fm/tables/ core/sysex/ core/panel/
-    third_party/JUCE (submodule) third_party/r8brain/
-    tests/ (tier1/ tier2/ golden/)  plugin/  web/ (worklet.cpp, build.sh)
+    third_party/r8brain/  cmake/ scripts/ docker/ (from AudioPluginsTemplate)
+    tests/ (tier1/ tier2/ golden/)  plugins/VSX-7/  web/ (worklet.cpp, build.sh)
     ui/ (src/{panel,programmer,lcd,led,bank,settings}, bridge.ts, keyboard.ts, theme.css, fonts/)
     banks/ (vsx7-default.syx, default/*.json, external/ git-ignored)
     tools/ (make_default_bank.py, fetch_banks.sh, syx_inspect.py, bench/, oracle/, capture/)
@@ -1563,12 +1561,12 @@ These are yours to decide. Record notable choices in `DECISIONS.md`. Where a rec
 ### 15.1 How it is run
 
 The README documents:
-- configure, build and test for desktop with CMake ≥ 3.25 (options `VSX7_BUILD_PLUGIN`, `VSX7_BUILD_WEB`, `VSX7_BUILD_TESTS`);
+- configure, build and test for desktop with CMake ≥ 3.25 (options `VSX7_BUILD_PLUGIN`, `VSX7_BUILD_WEB`, `TEMPLATE_BUILD_TESTS`);
 - the WASM build;
 - `npm run web`.
 
 **CI** (GitHub Actions):
-- the matrix covers macOS (universal), Windows (MSVC), Ubuntu 24.04 (webkit2gtk-4.1) and wasm;
+- the matrix covers macOS (universal), Windows (MSVC), Ubuntu 24.04 and wasm;
 - it runs every §13 criterion, the licence check and the benchmarks;
 - signing and notarisation steps are present, in the release workflow, but skipped unless their secrets exist.
 

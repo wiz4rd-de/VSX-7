@@ -60,3 +60,8 @@ IDs in brackets are the spec items the slice satisfies.
 
 ## S9 — Final verification
 - [x] Full suites + benchmarks, Linux runs in Docker (core, plugin, Playwright), clean-checkout run (AC-B1), every §6 flow exercised through `npm run web` (front panel + programmer + MIDI double); standalone launched, state written on quit; REPORT.md.
+
+## S10 — AudioPluginsTemplate and a desktop interface without a web view (2027-01) [§5.10, §9.2–§9.4]
+Replaces these parts of S0 and S6: the JUCE submodule, vendored Catch2, `VSX7_BUILD_TESTS`, `plugin/`, the web view.
+- [x] Build on AudioPluginsCore through AudioPluginsTemplate: presets, pinned dependencies, warnings as errors, `plugins/VSX-7`, LV2 on Linux, pluginval strictness 10 [D-PL21, AC-PL1].
+- [x] The interface as JUCE components, `plugins/VSX-7/source/ui` [D-PL8, D-PL22]; interface tests named after the §13 criteria; check that no desktop binary links a browser engine.

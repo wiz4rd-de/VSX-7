@@ -11,13 +11,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEST_GLOBS = [
     "tests/**/*.cpp",
-    "plugin/tests/**/*.cpp",
+    "plugins/VSX-7/tests/**/*.cpp",
     "ui/tests/**/*.ts",
     "ui/tests/**/*.mjs",
     "ui/src/**/*.test.ts",
     "ui/e2e/**/*.ts",
     "tests/CMakeLists.txt",
-    "plugin/CMakeLists.txt",
+    "plugins/VSX-7/CMakeLists.txt",
     "tools/bench/CMakeLists.txt",
     "tools/clean_checkout.sh",
     "ui/scripts/*.mjs",

@@ -2,7 +2,7 @@
 # (Inno Setup 6) and VSX-7-<version>-Windows-x64.zip. The binaries are unsigned
 # unless tools/sign/windows.ps1 ran first.
 # Usage: tools/package/windows.ps1 <artefacts-dir> <version> <out-dir>
-#   <artefacts-dir> is plugin\VSX7_artefacts\Release in the build tree, after
+#   <artefacts-dir> is plugins\VSX-7\VSX-7_artefacts\Release in the build tree, after
 #   tools/package/notices.py --install.
 param(
   [Parameter(Mandatory)][string]$Artefacts,
@@ -41,10 +41,6 @@ $name-Setup.exe installs everything. To use this zip instead:
 
 The builds are not code-signed. Windows SmartScreen may warn the first time:
 choose "More info", then "Run anyway".
-
-The interface needs the Microsoft Edge WebView2 Runtime. Windows 11 includes it;
-on Windows 10, install it from https://developer.microsoft.com/microsoft-edge/webview2/
-if VSX-7 says it is missing.
 
 NOTICES.txt holds the licences of VSX-7 and of the third-party code built into it.
 https://github.com/wiz4rd-de/VSX-7

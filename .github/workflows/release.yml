@@ -25,8 +25,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: 26
-  PLUGINVAL_VERSION: v1.0.4
   VERSION: ${{ inputs.version }}
 
 jobs:
@@ -41,9 +39,9 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Release from main only (got $GITHUB_REF)"; exit 1; }
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must be X.Y.Z (got $VERSION)"; exit 1; }
           root=$(sed -nE 's/^project\(VSX7 VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
-          plugin=$(sed -nE 's/^ +VERSION +([0-9.]+)$/\1/p' plugin/CMakeLists.txt)
+          plugin=$(sed -nE 's/^ +VERSION +([0-9.]+)$/\1/p' plugins/VSX-7/CMakeLists.txt)
           if [[ "$root" != "$VERSION" || "$plugin" != "$VERSION" ]]; then
-            echo "::error::$VERSION does not match CMakeLists.txt ($root) and plugin/CMakeLists.txt ($plugin)"; exit 1
+            echo "::error::$VERSION does not match CMakeLists.txt ($root) and plugins/VSX-7/CMakeLists.txt ($plugin)"; exit 1
           fi
           if gh release view "v$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
             echo "::error::v$VERSION already exists"; exit 1
@@ -58,57 +56,56 @@ jobs:
         include:
           - name: macOS (universal)
             os: macos-15
-            configure: >-
-              -G Ninja -DCMAKE_BUILD_TYPE=Release
-              -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+            preset: macos-release
+            configure: -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
           - name: Windows x64
             os: windows-2022
-            configure: -G "Visual Studio 17 2022" -A x64
+            preset: windows-release
           - name: Linux x64
             os: ubuntu-24.04
-            configure: -G Ninja -DCMAKE_BUILD_TYPE=Release
+            preset: linux-release
     runs-on: ${{ matrix.os }}
     env:
-      ART: build/plugin/VSX7_artefacts/Release
+      BUILD: build/${{ matrix.preset }}
+      ART: build/${{ matrix.preset }}/plugins/VSX-7/VSX-7_artefacts/Release
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+      # Not scripts/install-deps.sh: without the WebKitGTK headers that the template
+      # installs, nothing can bring a web view back unnoticed (D-PL8).
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev \
-            libcurl4-openssl-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev \
-            libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev xvfb
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libegl-dev xvfb xauth
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: actions/cache@v4
+        with:
+          path: .cache/deps
+          key: deps-${{ runner.os }}-${{ hashFiles('cmake/Versions.cmake') }}
       - name: macOS dependencies
         if: runner.os == 'macOS'
         run: brew install ninja
-      - name: WebView2 SDK and Inno Setup
+      - name: Inno Setup
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory "$env:USERPROFILE\AppData\Local\PackageManagement\NuGet\Packages"
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-      - name: Download pluginval (GPL tool, never in the repository or the packages)
-        shell: bash
-        run: |
-          case "${{ runner.os }}" in
-            macOS)   asset=pluginval_macOS.zip;   exe=pluginval.app/Contents/MacOS/pluginval ;;
-            Windows) asset=pluginval_Windows.zip; exe=pluginval.exe ;;
-            Linux)   asset=pluginval_Linux.zip;   exe=pluginval ;;
-          esac
-          curl -sSL -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/${asset}"
-          mkdir -p "$RUNNER_TEMP/pv" && (cd "$RUNNER_TEMP/pv" && unzip -q "$GITHUB_WORKSPACE/pv.zip")
-          echo "PLUGINVAL=$RUNNER_TEMP/pv/$exe" >> "$GITHUB_ENV"
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      # The tests stay on only because they fetch pluginval; they are not built.
       - name: Configure
-        shell: bash
-        run: cmake -S . -B build ${{ matrix.configure }} -DVSX7_BUILD_PLUGIN=ON -DVSX7_BUILD_TESTS=OFF
+        run: cmake --preset ${{ matrix.preset }} ${{ matrix.configure }}
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build --preset ${{ matrix.preset }} --target VSX-7_All
+      - name: Find pluginval (GPL tool, never in the repository or the packages)
+        shell: bash
+        run: |
+          exe=$(find "$PWD/.cache/deps" -type f \( -name pluginval -o -name pluginval.exe \) | head -1)
+          [[ -n "$exe" ]] || { echo "::error::pluginval not found"; exit 1; }
+          [[ "$RUNNER_OS" == Windows ]] && exe=$(cygpath -w "$exe")
+          echo "PLUGINVAL=$exe" >> "$GITHUB_ENV"
       - name: Universal binary (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -118,13 +115,7 @@ jobs:
         shell: bash
         run: |
           py=$(command -v python3 || command -v python)
-          extra=()
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            lic=$(find "$(cygpath "$USERPROFILE")/AppData/Local/PackageManagement/NuGet/Packages/Microsoft.Web.WebView2.1.0.2903.40" -maxdepth 1 -iname 'LICENSE*' | head -1)
-            [[ -n "$lic" ]] || { echo "::error::WebView2 SDK licence file not found"; exit 1; }
-            extra=(--webview2-license "$(cygpath -w "$lic")")
-          fi
-          "$py" tools/package/notices.py --install "$ART" ${extra[@]+"${extra[@]}"}
+          "$py" tools/package/notices.py "$BUILD" --install "$ART"
       # A step's `if` cannot see its own env, and secrets are not allowed in `if`,
       # so one step reports which signing secrets exist.
       - name: Signing secrets present?
@@ -142,14 +133,14 @@ jobs:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
-        run: tools/sign/macos.sh build
+        run: tools/sign/macos.sh "$BUILD"
       - name: Sign (Windows, only when secrets exist)
         if: runner.os == 'Windows' && steps.signing.outputs.windows == 'yes'
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        run: tools/sign/windows.ps1 build
+        run: tools/sign/windows.ps1 $env:BUILD
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: tools/package/macos.sh "$ART" "$VERSION" dist
@@ -160,23 +151,26 @@ jobs:
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: tools/package/linux.sh "$ART" "$VERSION" dist
-      - name: Smoke test — pluginval strictness 5 on the packaged VST3 (macOS)
+      - name: Smoke test — pluginval strictness 10 on the packaged VST3 (macOS)
         if: runner.os == 'macOS'
-        run: '"$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"'
-      - name: Smoke test — pluginval strictness 5 on the packaged VST3 (Windows)
+        run: '"$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"'
+      - name: Smoke test — pluginval strictness 10 on the packaged VST3 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: '& $env:PLUGINVAL --strictness-level 5 --validate-in-process --validate "$env:ART/VST3/VSX-7.vst3"'
-      - name: Smoke test — pluginval strictness 5 on the packaged VST3 (xvfb)
+        run: '& $env:PLUGINVAL --strictness-level 10 --validate-in-process --validate "$env:ART/VST3/VSX-7.vst3"'
+      - name: Smoke test — pluginval strictness 10 on the packaged VST3 (xvfb)
         if: runner.os == 'Linux'
-        run: xvfb-run -a "$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"
-      - name: Smoke test — pluginval strictness 5 on the packaged AU (macOS)
+        run: xvfb-run -a "$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"
+      - name: Smoke test — pluginval strictness 10 on the packaged LV2 (xvfb)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a "$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$ART/LV2/VSX-7.lv2"
+      - name: Smoke test — pluginval strictness 10 on the packaged AU (macOS)
         if: runner.os == 'macOS'
         run: |
           au="$HOME/Library/Audio/Plug-Ins/Components/VSX-7.component"
           rm -rf "$au" && ditto "$ART/AU/VSX-7.component" "$au"
           killall -9 AudioComponentRegistrar || true
-          "$PLUGINVAL" --strictness-level 5 --validate-in-process --validate "$au"
+          "$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$au"
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ runner.os }}
@@ -204,14 +198,14 @@ jobs:
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           cat > notes.md <<EOF
-          VSX-7 $VERSION: standalone app and plugins for macOS 13+ (universal: Standalone, VST3, AU), Windows 10 22H2+/11 x64 (Standalone, VST3) and Ubuntu 24.04 x64 (Standalone, VST3).
+          VSX-7 $VERSION: standalone app and plugins for macOS 13+ (universal: Standalone, VST3, AU), Windows 10 22H2+/11 x64 (Standalone, VST3) and Ubuntu 24.04 x64 (Standalone, VST3, LV2).
 
           | File | Contents |
           | --- | --- |
           | \`VSX-7-$VERSION-macOS.pkg\` | Installer: app, VST3, AU |
           | \`VSX-7-$VERSION-Windows-x64-Setup.exe\` | Installer: app, VST3 |
           | \`VSX-7-$VERSION-Windows-x64.zip\` | The same files, to copy by hand |
-          | \`VSX-7-$VERSION-Linux-x64.tar.gz\` | App and VST3, with INSTALL.txt |
+          | \`VSX-7-$VERSION-Linux-x64.tar.gz\` | App, VST3 and LV2, with INSTALL.txt |
           | \`SHA256SUMS\` | Checksums |
 
           **These builds are not code-signed.** macOS blocks the installer the first time and Windows SmartScreen warns; [Install a release](https://github.com/${GITHUB_REPOSITORY}/blob/main/README.md#install-a-release) has the steps.

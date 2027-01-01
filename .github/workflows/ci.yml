@@ -17,7 +17,6 @@ concurrency:
 env:
   EMSDK_VERSION: 6.0.13
   NODE_VERSION: 26
-  PLUGINVAL_VERSION: v1.0.4
 
 jobs:
   licence:
@@ -36,70 +35,63 @@ jobs:
         include:
           - name: macOS (universal)
             os: macos-15
-            configure: >-
-              -G Ninja -DCMAKE_BUILD_TYPE=Release
-              -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+            preset: macos-release
+            configure: -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
           - name: Windows (MSVC)
             os: windows-2022
-            configure: -G "Visual Studio 17 2022" -A x64
+            preset: windows-release
           - name: Ubuntu 24.04
             os: ubuntu-24.04
-            configure: -G Ninja -DCMAKE_BUILD_TYPE=Release
+            preset: linux-release
+          - name: Ubuntu 24.04 (ASan + UBSan, unit tests)
+            os: ubuntu-24.04
+            preset: linux-asan
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+      # Not scripts/install-deps.sh: without the WebKitGTK headers that the template
+      # installs, nothing can bring a web view back unnoticed (D-PL8).
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev \
-            libcurl4-openssl-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev \
-            libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev xvfb
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libegl-dev xvfb xauth
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: actions/cache@v4
+        with:
+          path: .cache/deps
+          key: deps-${{ runner.os }}-${{ hashFiles('cmake/Versions.cmake') }}
       - name: macOS dependencies
         if: runner.os == 'macOS'
         run: brew install ninja
-      - name: WebView2 SDK
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory "$env:USERPROFILE\AppData\Local\PackageManagement\NuGet\Packages"
-      - name: Download pluginval (GPL tool, never in the repository)
-        shell: bash
-        run: |
-          case "${{ runner.os }}" in
-            macOS)   asset=pluginval_macOS.zip;   exe=pluginval.app/Contents/MacOS/pluginval ;;
-            Windows) asset=pluginval_Windows.zip; exe=pluginval.exe ;;
-            Linux)   asset=pluginval_Linux.zip;   exe=pluginval ;;
-          esac
-          curl -sSL -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/${asset}"
-          mkdir -p "$RUNNER_TEMP/pv" && (cd "$RUNNER_TEMP/pv" && unzip -q "$GITHUB_WORKSPACE/pv.zip")
-          echo "PLUGINVAL=$RUNNER_TEMP/pv/$exe" >> "$GITHUB_ENV"
       - name: Configure
-        shell: bash
-        run: cmake -S . -B build ${{ matrix.configure }} -DVSX7_BUILD_PLUGIN=ON -DVSX7_BUILD_TESTS=ON -DVSX7_PLUGINVAL="$PLUGINVAL"
+        run: cmake --preset ${{ matrix.preset }} ${{ matrix.configure }}
       - name: Build
-        run: cmake --build build --config Release --parallel
-      - name: Register the AU (macOS)
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Tests (core, plugin and interface, pluginval strictness 10 (AC-PL1), licence)
+        run: ctest --preset ${{ matrix.preset }}
+      - name: Audio Unit (auval, pluginval)
         if: runner.os == 'macOS'
-        run: killall -9 AudioComponentRegistrar || true
-      - name: Tests — core, plugin, pluginval strictness 5 (AC-PL1), licence
-        if: runner.os != 'Linux'
-        run: ctest --test-dir build -C Release --output-on-failure
-      - name: Tests — core, plugin, pluginval strictness 5 (AC-PL1), licence (xvfb)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a ctest --test-dir build -C Release --output-on-failure
+        run: |
+          scripts/validate-au-macos.sh build/macos-release
+          .cache/deps/pluginval-*-macOS/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 \
+            --validate-in-process --validate "$HOME/Library/Audio/Plug-Ins/Components/VSX-7.component"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vsx7-${{ runner.os }}
+          name: vsx7-${{ matrix.preset }}
           path: |
-            build/plugin/VSX7_artefacts/**/Standalone
-            build/plugin/VSX7_artefacts/**/VST3
-            build/plugin/VSX7_artefacts/**/AU
+            build/*/plugins/VSX-7/VSX-7_artefacts/Release/Standalone
+            build/*/plugins/VSX-7/VSX-7_artefacts/Release/VST3
+            build/*/plugins/VSX-7/VSX-7_artefacts/Release/AU
+            build/*/plugins/VSX-7/VSX-7_artefacts/Release/LV2
+            build/*/Testing/Temporary/LastTest.log
+            build/*/pluginval-logs
           if-no-files-found: ignore
 
   wasm:
@@ -119,7 +111,7 @@ jobs:
         run: |
           source "$HOME/emsdk/emsdk_env.sh"
           sudo apt-get install -y ninja-build
-          emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_TESTS=ON
+          emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DTEMPLATE_BUILD_TESTS=ON
           cmake --build build-wasm --parallel
           ctest --test-dir build-wasm --output-on-failure
       - name: WASM benchmark (AC-N1.1, < 25 % of real time)

@@ -186,8 +186,6 @@ class WebGlue implements Backend {
       case 'uiReady':
         this.emitEnv();
         return;
-      case 'editorClosing':
-        return;
     }
     this.command(cmd);
   }

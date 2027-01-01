@@ -17,7 +17,7 @@ echo "$MACOS_NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.json"
 key_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["key_id"])' "$RUNNER_TEMP/notary.json")
 issuer=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["issuer_id"])' "$RUNNER_TEMP/notary.json")
 python3 -c 'import json,sys; open(sys.argv[2],"w").write(json.load(open(sys.argv[1]))["key"])' "$RUNNER_TEMP/notary.json" "$RUNNER_TEMP/notary.p8"
-find "$build" -path "*VSX7_artefacts*" \( -name "VSX-7.app" -o -name "VSX-7.vst3" -o -name "VSX-7.component" \) -maxdepth 6 | while read -r bundle; do
+find "$build" -path "*VSX-7_artefacts*" \( -name "VSX-7.app" -o -name "VSX-7.vst3" -o -name "VSX-7.component" \) -maxdepth 6 | while read -r bundle; do
   codesign --force --deep --options runtime --timestamp --sign "$identity" "$bundle"
   ditto -c -k --keepParent "$bundle" "$bundle.zip"
   xcrun notarytool submit "$bundle.zip" --key "$RUNNER_TEMP/notary.p8" --key-id "$key_id" --issuer "$issuer" --wait

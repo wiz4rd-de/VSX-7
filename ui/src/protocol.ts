@@ -41,8 +41,7 @@ export type Command =
   | { t: 'pickFile' }
   | { t: 'openDevices' }
   | { t: 'midiSelect'; inputs: string[]; output: string | null }
-  | { t: 'uiReady' }
-  | { t: 'editorClosing' };
+  | { t: 'uiReady' };
 
 // ---- Events (core / shell → UI) ------------------------------------------
 export interface MidiPort {

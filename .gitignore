@@ -12,3 +12,10 @@ node_modules/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Dependency cache of the build (AudioPluginsCore, JUCE, Catch2, pluginval) and a local core checkout
+/.cache/
+/.core/
+/dist/
+CMakeUserPresets.json
+compile_commands.json

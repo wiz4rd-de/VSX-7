@@ -1,14 +1,13 @@
 # VSX-7 UI ⇄ core protocol
 
-The UI (`ui/`, Svelte) is one bundle for every build. It talks to the core only
-through `ui/src/bridge.ts`, which has two backends:
+There are two user interfaces, and both talk to the core only in these messages:
 
-| Backend | Transport | Core host |
+| UI | Transport | Core host |
 | --- | --- | --- |
-| `juce` (standalone, plugin) | `window.__JUCE__.backend`: native function `vsx7Command(json)`, event `vsx7Events` (a JSON array, batched at ≤ 60 Hz) | `vsx7::Instrument` in the JUCE processor |
-| `wasm` (web) | direct calls into the WebAssembly module on the main thread (`vsx7_command(json)`, `vsx7_poll(): json`) | `vsx7::Instrument` rendering in an AudioWorklet (shared memory) |
+| Desktop: JUCE components in `plugins/VSX-7/source/ui` (standalone, plugin) | function calls on the message thread: `Context::send()` → `Vsx7Processor::handleUiCommand(json)`, whose return value holds immediate replies; `Vsx7Editor::sendEvents(json)` (a JSON array, batched at ≤ 60 Hz) | `vsx7::Instrument` in the JUCE processor |
+| Web: Svelte in `ui/`, through `ui/src/bridge.ts` | direct calls into the WebAssembly module on the main thread (`vsx7_command(json)`, `vsx7_poll(): json`) | `vsx7::Instrument` rendering in an AudioWorklet (shared memory) |
 
-Both backends use the same JSON, produced and parsed by the C++ library
+Both use the same JSON, produced and parsed by the C++ library
 `vsx7_bridge` (`bridge/`), so encoding is identical in every build.
 
 ## Commands (UI → core)
@@ -57,7 +56,6 @@ Shell-only commands (handled by the desktop shell or the web glue, never by the 
 | `openDevices` | standalone | Open JUCE's audio/MIDI device selector. |
 | `midiSelect` | web | `inputs`: [ids], `output`: id or null. |
 | `uiReady` | all | The UI has mounted (the shell may start the splash). |
-| `editorClosing` | plugin/standalone | Sent from `beforeunload`. |
 
 ## Events (core → UI)
 

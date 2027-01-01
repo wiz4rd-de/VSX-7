@@ -2,7 +2,7 @@
 """VSX-7 licence and branding checks (SPEC R-L3, R-L4, R-L5).
 
     python3 tools/licence_check.py              # R-L3: no copyleft licence text in tracked files
-    python3 tools/licence_check.py --branding   # R-L5: no vendor names in ui/src, plugin/, plugin metadata
+    python3 tools/licence_check.py --branding   # R-L5: no vendor names in ui/src, plugins/, plugin metadata
     python3 tools/licence_check.py --licenses   # R-L4: docs/LICENSES.md names every shipped component
     python3 tools/licence_check.py --self-test  # all of the above + proves a planted phrase is caught
 
@@ -18,9 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Built by concatenation so this file does not itself contain the phrases.
 PHRASES = ["GNU General " + "Public License", "GNU " + "Affero"]
 
-# R-L3 exclusions: the JUCE submodule, the optional oracle, docs/LICENSES.md
+# R-L3 exclusions: the optional oracle, docs/LICENSES.md
 # (which names licences) and SPEC.md (whose R-L3 quotes the phrases; DECISIONS.md D-L1).
-EXCLUDE_PREFIXES = ["third_party/JUCE", "tools/oracle/"]
+EXCLUDE_PREFIXES = ["tools/oracle/"]
 EXCLUDE_FILES = {"docs/LICENSES.md", "SPEC.md"}
 
 BRAND_WORDS = ["YAMAHA", "Yamaha", "DX7"]
@@ -67,7 +67,7 @@ def licence_check(extra=None) -> bool:
 
 def branding_check() -> bool:
     ok = True
-    roots = [ROOT / "ui" / "src", ROOT / "plugin"]
+    roots = [ROOT / "ui" / "src", ROOT / "plugins"]
     files = []
     for r in roots:
         if r.exists():
@@ -76,7 +76,7 @@ def branding_check() -> bool:
     build = ROOT / "build"
     if build.exists():
         for pat in ("**/VSX-7.vst3/Contents/Info.plist", "**/VSX-7.vst3/Contents/Resources/moduleinfo.json",
-                    "**/VSX-7.component/Contents/Info.plist", "**/VSX-7.app/Contents/Info.plist"):
+                    "**/VSX-7.lv2/*.ttl", "**/VSX-7.component/Contents/Info.plist", "**/VSX-7.app/Contents/Info.plist"):
             files += [p for p in build.glob(pat) if p.is_file()]
     for f in files:
         try:
@@ -96,6 +96,7 @@ def branding_check() -> bool:
 
 REQUIRED_LICENSE_ENTRIES = [
     ("JUCE", "Starter"),
+    ("AudioPluginsCore", "MIT"),
     ("VST3 SDK", "MIT"),
     ("MSFA", "Apache-2.0"),
     ("r8brain", "MIT"),

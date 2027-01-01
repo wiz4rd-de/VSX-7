@@ -477,7 +477,7 @@ Bridge::Bridge(Instrument& inst) : inst_(inst) {}
 bool Bridge::post(const Command& c) { return inst_.post(c); }
 
 bool Bridge::isShellCommand(const std::string& t) {
-  return t == "pickFile" || t == "openDevices" || t == "midiSelect" || t == "uiReady" || t == "editorClosing";
+  return t == "pickFile" || t == "openDevices" || t == "midiSelect" || t == "uiReady";
 }
 
 std::string Bridge::handle(const std::string& json) {

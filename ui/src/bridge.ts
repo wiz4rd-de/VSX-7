@@ -1,11 +1,12 @@
 // UI ⇄ core bridge (docs/PROTOCOL.md). The UI talks to the core only through
 // this module. A Backend carries JSON-shaped commands to the core (or shell)
-// and delivers event batches back; the JUCE backend is built in, the web glue
-// installs the WASM backend with setBackend().
+// and delivers event batches back; the web glue installs the WASM backend with
+// setBackend(). The desktop builds have their own JUCE interface
+// (plugins/VSX-7/source/ui), which speaks the same messages.
 import type { Command, Vsx7Event } from './protocol';
 import { store, type Vsx7Store } from './store.svelte';
 
-export type BackendKind = 'juce' | 'wasm' | 'test';
+export type BackendKind = 'wasm' | 'test';
 
 export interface Backend {
   /** Which transport this is. */
@@ -108,67 +109,4 @@ export function flush(): void {
   const cmds = [...pending.values()];
   pending.clear();
   for (const cmd of cmds) deliver(cmd);
-}
-
-// ---- JUCE backend (standalone, plugin) ----------------------------------
-interface JuceBackendObject {
-  emitEvent(eventId: string, payload: unknown): void;
-  addEventListener(eventId: string, fn: (payload: unknown) => void): unknown;
-}
-interface JuceWindow {
-  __JUCE__?: {
-    backend?: JuceBackendObject;
-    initialisationData?: { __juce__functions?: string[] };
-  };
-}
-
-/** Parses a `vsx7Events` payload (a JSON array string, or an already-parsed array). */
-export function parseEventPayload(payload: unknown): Vsx7Event[] {
-  let value = payload;
-  if (typeof value === 'string') {
-    try {
-      value = JSON.parse(value);
-    } catch {
-      return [];
-    }
-  }
-  return Array.isArray(value) ? (value as Vsx7Event[]) : [];
-}
-
-/**
- * JUCE 9 WebBrowserComponent native integration: the native function
- * `vsx7Command` takes one JSON string; the event `vsx7Events` carries a JSON
- * array string. A non-empty return value of `vsx7Command` (immediate replies
- * such as the `import` result) arrives as `__juce__complete` and is delivered
- * like an event batch. Returns null outside a JUCE web view.
- */
-export function createJuceBackend(win: unknown = globalThis): Backend | null {
-  const juce = (win as JuceWindow).__JUCE__;
-  const nativeBackend = juce?.backend;
-  const functions = juce?.initialisationData?.__juce__functions ?? [];
-  if (!nativeBackend || !functions.includes('vsx7Command')) return null;
-  let resultId = 0;
-  const awaiting = new Set<number>();
-  return {
-    kind: 'juce',
-    send(cmd) {
-      const id = resultId++;
-      awaiting.add(id);
-      if (awaiting.size > 4096) awaiting.delete(awaiting.values().next().value as number);
-      nativeBackend.emitEvent('__juce__invoke', {
-        name: 'vsx7Command',
-        params: [JSON.stringify(cmd)],
-        resultId: id,
-      });
-    },
-    onEvents(cb) {
-      nativeBackend.addEventListener('vsx7Events', (payload) => cb(parseEventPayload(payload)));
-      nativeBackend.addEventListener('__juce__complete', (payload) => {
-        const p = payload as { promiseId?: number; result?: unknown } | null;
-        if (!p || typeof p.promiseId !== 'number' || !awaiting.delete(p.promiseId)) return;
-        const events = parseEventPayload(p.result);
-        if (events.length > 0) cb(events);
-      });
-    },
-  };
 }

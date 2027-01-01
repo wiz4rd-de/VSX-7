@@ -15,7 +15,7 @@ generator=()
 command -v ninja >/dev/null 2>&1 && generator=(-G Ninja)
 flags="-O3 -msimd128 -pthread -sWASM_WORKERS=1"
 emcmake cmake -S "$root" -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=Release \
-  -DVSX7_BUILD_WEB=ON -DVSX7_BUILD_TESTS=OFF -DVSX7_BUILD_PLUGIN=OFF \
+  -DVSX7_BUILD_WEB=ON -DTEMPLATE_BUILD_TESTS=OFF -DVSX7_BUILD_PLUGIN=OFF \
   -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" >/dev/null
 cmake --build "$build" --target vsx7_web --parallel
 ls -l "$root/ui/public/vsx7.js" "$root/ui/public/vsx7.wasm" "$root/ui/public/"vsx7.aw.js 2>/dev/null || ls -l "$root/ui/public"

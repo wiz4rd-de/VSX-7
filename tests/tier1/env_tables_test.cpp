@@ -1,5 +1,5 @@
 // Tier 1: tables (R-E3), envelope (R-E4), DAC quantiser (R-E9), algorithms (R-E8).
-#include <catch_amalgamated.hpp>
+#include <catch2/catch_all.hpp>
 
 #include <cmath>
 #include <cstdio>

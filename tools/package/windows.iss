@@ -8,7 +8,7 @@
   #define Version "0.0.0"
 #endif
 #ifndef Artefacts
-  #error Pass /DArtefacts=<VSX7_artefacts\Release>
+  #error Pass /DArtefacts=<VSX-7_artefacts\Release>
 #endif
 #ifndef OutDir
   #define OutDir "."

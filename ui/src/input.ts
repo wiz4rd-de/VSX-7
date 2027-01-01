@@ -130,7 +130,6 @@ export function installGlobalInput(): void {
   const closing = (): void => {
     keyboard.releaseAll();
     send({ t: 'releaseAll' });
-    if (store.env.build !== 'web') send({ t: 'editorClosing' });
   };
   window.addEventListener('beforeunload', closing);
 }

@@ -14,6 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_PLUGIN=OFF -DVSX7_BUILD_TESTS=ON
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVSX7_BUILD_PLUGIN=OFF -DTEMPLATE_BUILD_TESTS=ON
       - run: cmake --build build --target vsx7_tests --parallel
       - run: ./build/tests/vsx7_tests "[smoke]"

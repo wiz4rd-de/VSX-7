@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packages the macOS build as one installer, VSX-7-<version>-macOS.pkg (D-PL17).
 # Usage: tools/package/macos.sh <artefacts-dir> <version> <out-dir>
-#   <artefacts-dir> is plugin/VSX7_artefacts/Release in the build tree, after
+#   <artefacts-dir> is plugins/VSX-7/VSX-7_artefacts/Release in the build tree, after
 #   tools/package/notices.py --install (and tools/sign/macos.sh when signing).
 #
 # Bundles without a Developer ID signature are signed ad hoc here: Apple
@@ -13,7 +13,7 @@ set -euo pipefail
 art="${1:?usage: macos.sh <artefacts-dir> <version> <out-dir>}"
 version="${2:?version}"
 out="${3:?out dir}"
-id=io.github.wiz4rd-de.vsx7
+id=io.github.wiz4rd-de.VSX-7
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$out"

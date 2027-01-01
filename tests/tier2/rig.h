@@ -2,7 +2,7 @@
 // (post -> render -> pollEvent) and tracks the latest LCD/LED/lamps/panel.
 #pragma once
 
-#include <catch_amalgamated.hpp>
+#include <catch2/catch_all.hpp>
 
 #include <cstdint>
 #include <cstring>

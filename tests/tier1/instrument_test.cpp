@@ -1,6 +1,6 @@
 // Tier 1 through the public Instrument: latency, block sizes, real-time safety,
 // output stage (SPEC §13.1).
-#include <catch_amalgamated.hpp>
+#include <catch2/catch_all.hpp>
 
 #include <cfenv>
 #include <cmath>
