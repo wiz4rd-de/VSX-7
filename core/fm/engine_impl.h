@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "fm/decimator.h"
 #include "fm/engine.h"
 #include "fm/env.h"
 #include "fm/lfo_pitchenv.h"
@@ -39,6 +40,9 @@ extern const uint16_t kExptab[1024];
 extern const int32_t kFreqlut49096[1025];
 extern const int32_t kFinetab[100];
 
+// Modern mode runs its operators at up to this multiple of the engine rate (D-E24).
+constexpr int kMaxOversample = 4;
+
 struct OpRt {
   Env env;
   uint32_t phase = 0;
@@ -60,6 +64,7 @@ struct VoiceRt {
   OpRt op[6];        // storage order: index 0 = OP6 ... 5 = OP1
   PitchEnv peg;
   int32_t fb[2] = {0, 0};
+  int32_t fbOs[2 * kMaxOversample] = {};  // Modern: the last two engine-rate samples of feedback output
   int32_t porta = 0;  // Q24 offset gliding towards 0
   int32_t lastPitchMod = 0;
 };
@@ -78,6 +83,8 @@ struct Engine::Impl {
   int32_t currentPitch(const VoiceRt& v) const;  // logfreq of the voice's note incl. glide offset
   void refreshControllers();
   void renderVoice(VoiceRt& v, int32_t* vsum);
+  void renderModernOps(VoiceRt& v, const uint32_t* inc, const bool* on);
+  void decimate(int32_t* tap, float* out);
   void noteOn(int note, int velocity);
   void noteOff(int note);
   void releaseVoice(VoiceRt& v);
@@ -93,6 +100,9 @@ struct Engine::Impl {
   uint32_t egClock = 0;
   double svfA1 = 0, svfA2 = 0, svfA3 = 0, ic1 = 0, ic2 = 0;
   uint64_t blockCount = 0;
+  int oversample = kMaxOversample;
+  HalfBand<5> half4to2{kHalfBand4to2};
+  HalfBand<8> half2to1{kHalfBand2to1};
 
   uint8_t voice[156] = {};
   bool voiceDirty = true;
@@ -126,6 +136,7 @@ struct Engine::Impl {
   EngineDebug dbg;
 
   // scratch
+  int64_t osSum[kBlock * kMaxOversample] = {};  // Modern: sum of all voices, oversampled
   int32_t L[6][kBlock] = {};
   uint8_t clocks[kBlock] = {};
   uint32_t clockStart[kBlock] = {};

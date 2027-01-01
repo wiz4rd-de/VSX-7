@@ -24,7 +24,6 @@
 #include "fm/dx7tables.h"
 #include "fm/engine_impl.h"
 #include "fm_core.h"
-#include "fm_op_kernel.h"
 #include "fm/msfa_sin.h"
 
 namespace vsx7::fm {
@@ -222,6 +221,10 @@ void Engine::Impl::prepare(double r) {
   svfA2 = g * svfA1;
   svfA3 = g * svfA2;
   ic1 = ic2 = 0.0;
+  // Modern operators run at >= 176 kHz (D-E24).
+  oversample = r < 88000.0 ? 4 : (r < 176000.0 ? 2 : 1);
+  half4to2.reset();
+  half2to1.reset();
   for (auto& v : voices) {
     v.active = v.keyDown = v.sustained = false;
     for (auto& o : v.op) o.env.silence();
@@ -340,6 +343,7 @@ void Engine::Impl::startVoice(VoiceRt& v, int note, int velocity, int32_t portaF
   if (voice[136]) {  // oscillator key sync
     for (auto& o : v.op) o.phase = 0;
     v.fb[0] = v.fb[1] = 0;
+    for (auto& f : v.fbOs) f = 0;
   }
   v.porta = portaFrom != INT32_MIN ? portaFrom - noteLogfreq(v.playNote) : 0;
 }
@@ -449,16 +453,16 @@ inline uint32_t lookupInc(const int32_t* lut, int32_t lf) {
   return uint32_t(y >> (20 - hi));
 }
 
-inline void routeOut(int32_t* out, const int32_t* y, bool add) {
+inline void routeOut(int32_t* out, const int32_t* y, bool add, int n) {
   if (add)
-    for (int i = 0; i < kBlock; ++i) out[i] += y[i];
+    for (int i = 0; i < n; ++i) out[i] += y[i];
   else
-    std::memcpy(out, y, sizeof(int32_t) * kBlock);
+    std::memcpy(out, y, sizeof(int32_t) * size_t(n));
 }
 
-inline int32_t peakOf(const int32_t* y) {
+inline int32_t peakOf(const int32_t* y, int n) {
   int32_t p = 0;
-  for (int i = 0; i < kBlock; ++i) {
+  for (int i = 0; i < n; ++i) {
     const int32_t a = iabs32(y[i]);
     p = a > p ? a : p;
   }
@@ -550,58 +554,43 @@ void Engine::Impl::renderVoice(VoiceRt& v, int32_t* vsum) {
     maxL[idx] = m;
   }
 
-  // ---- operators (R-E3 / R-E8 / R-E14) ----
+  if (!mk1) {
+    renderModernOps(v, inc, on);
+    return;
+  }
+
+  // ---- Mk I operators (R-E3 / R-E8) ----
   std::memset(vsum, 0, sizeof(int32_t) * kBlock);
   int32_t bus[2][kBlock];
   bool has[3] = {true, false, false};
-  const int C = carrierCount(alg);
-  const int cAtt = kCarrierAtt[C];
+  const int cAtt = kCarrierAtt[carrierCount(alg)];
   ChainInfo ch;
   if (fbShift < 16) ch = chainOf(alg);
   const bool chain = ch.start >= 0 && ch.end != ch.start;
   int32_t y[kBlock];
-
-  // Modern: carrier 1/C as a linear gain on the carrier itself, so feedback
-  // and loudness match Mk I's in-kernel carrierAtt (R-E14).
-  const int64_t recip = kCarrierRecip[C];
-  auto gainFor = [&](int idx) -> int32_t {
-    if (!on[idx]) return 0;
-    const int32_t g = Exp2::lookup((L[idx][kBlock - 1] << 16) - (14 << 24));
-    if ((AlgTable::flags(alg, idx) & 3) == 0) return int32_t((int64_t(g) * recip) >> 16);
-    return g;
-  };
 
   for (int idx = 0; idx < 6; ++idx) {
     const int flags = AlgTable::flags(alg, idx);
     const int outbus = flags & 3;
     const int inbus = (flags >> 4) & 3;
     OpRt& op = v.op[idx];
+    op.gainOut = -1;  // not tracked: Modern starts at its own gain after a mode switch
 
     if (chain && idx >= ch.start && idx <= ch.end) {
       if (idx != ch.start) continue;
       // Feedback across a chain (algorithms 4 and 6): per-sample interleave.
       int32_t chOut[6][kBlock];
-      int32_t gain[6] = {}, dgain[6] = {};
       uint32_t ph[6];
       for (int j = ch.start; j <= ch.end; ++j) {
-        const int32_t g1 = v.op[j].gainOut, g2 = gainFor(j);
-        v.op[j].gainOut = g2;
-        gain[j] = g1;
-        dgain[j] = (g2 - g1 + (kBlock >> 1)) >> 6;
+        v.op[j].gainOut = -1;
         ph[j] = v.op[j].phase;
       }
       for (int i = 0; i < kBlock; ++i) {
         int32_t x = 0;
         for (int j = ch.start; j <= ch.end; ++j) {
           const int32_t modIn = j == ch.start ? ((v.fb[0] + v.fb[1]) >> (fbShift + 1)) : x;
-          int32_t out;
-          if (mk1) {
-            const bool carrier = (AlgTable::flags(alg, j) & 3) == 0;
-            out = on[j] ? mk1Kernel(ph[j] + uint32_t(modIn), L[j][i], carrier ? cAtt : 0) : 0;
-          } else {
-            gain[j] += dgain[j];
-            out = on[j] ? int32_t((int64_t(Sin::lookup(int32_t(ph[j]) + modIn)) * int64_t(gain[j])) >> 24) : 0;
-          }
+          const bool carrier = (AlgTable::flags(alg, j) & 3) == 0;
+          const int32_t out = on[j] ? mk1Kernel(ph[j] + uint32_t(modIn), L[j][i], carrier ? cAtt : 0) : 0;
           ph[j] += inc[j];
           x = out;
           chOut[j][i] = out;
@@ -617,9 +606,9 @@ void Engine::Impl::renderVoice(VoiceRt& v, int32_t* vsum) {
         const int ob = f & 3;
         bool add = (f & kOutBusAdd) != 0;
         if (!has[ob]) add = false;
-        routeOut(ob == 0 ? vsum : bus[ob - 1], chOut[j], add);
+        routeOut(ob == 0 ? vsum : bus[ob - 1], chOut[j], add, kBlock);
         has[ob] = true;
-        const int32_t pk = peakOf(chOut[j]);
+        const int32_t pk = peakOf(chOut[j], kBlock);
         if (pk > peaks[j]) peaks[j] = pk;
       }
       continue;
@@ -627,11 +616,7 @@ void Engine::Impl::renderVoice(VoiceRt& v, int32_t* vsum) {
 
     int32_t* out = outbus == 0 ? vsum : bus[outbus - 1];
     bool add = (flags & kOutBusAdd) != 0;
-    const int32_t g1 = op.gainOut, g2 = gainFor(idx);
-    op.gainOut = g2;
-    const bool silent = mk1 ? (!on[idx] || maxL[idx] <= kSilentLevel)
-                            : (!on[idx] || !(g1 >= kLevelThresh || g2 >= kLevelThresh));
-    if (silent) {
+    if (!on[idx] || maxL[idx] <= kSilentLevel) {
       if (!add) has[outbus] = false;
       op.phase += inc[idx] << 6;
       continue;
@@ -639,38 +624,138 @@ void Engine::Impl::renderVoice(VoiceRt& v, int32_t* vsum) {
     if (!has[outbus]) add = false;
     const int32_t* in = (inbus == 0 || !has[inbus]) ? nullptr : bus[inbus - 1];
     const bool fbop = in == nullptr && (flags & 0xc0) == 0xc0 && fbShift < 16;
-    if (mk1) {
-      const int ca = outbus == 0 ? cAtt : 0;
-      const int32_t* Lb = L[idx];
-      const uint32_t p0 = op.phase, f = inc[idx];
-      if (fbop) {
-        int32_t y0 = v.fb[0], y1 = v.fb[1];
-        for (int i = 0; i < kBlock; ++i) {
-          const int32_t s = (y0 + y1) >> (fbShift + 1);
-          y0 = y1;
-          y1 = mk1Kernel(p0 + uint32_t(i) * f + uint32_t(s), Lb[i], ca);
-          y[i] = y1;
-        }
-        v.fb[0] = y0;
-        v.fb[1] = y1;
-      } else if (in) {
-        for (int i = 0; i < kBlock; ++i) y[i] = mk1Kernel(p0 + uint32_t(i) * f + uint32_t(in[i]), Lb[i], ca);
-      } else {
-        for (int i = 0; i < kBlock; ++i) y[i] = mk1Kernel(p0 + uint32_t(i) * f, Lb[i], ca);
+    const int ca = outbus == 0 ? cAtt : 0;
+    const int32_t* Lb = L[idx];
+    const uint32_t p0 = op.phase, f = inc[idx];
+    if (fbop) {
+      int32_t y0 = v.fb[0], y1 = v.fb[1];
+      for (int i = 0; i < kBlock; ++i) {
+        const int32_t s = (y0 + y1) >> (fbShift + 1);
+        y0 = y1;
+        y1 = mk1Kernel(p0 + uint32_t(i) * f + uint32_t(s), Lb[i], ca);
+        y[i] = y1;
       }
+      v.fb[0] = y0;
+      v.fb[1] = y1;
+    } else if (in) {
+      for (int i = 0; i < kBlock; ++i) y[i] = mk1Kernel(p0 + uint32_t(i) * f + uint32_t(in[i]), Lb[i], ca);
     } else {
-      const int32_t p0 = int32_t(op.phase), f = int32_t(inc[idx]);
-      if (fbop) FmOpKernel::compute_fb(y, p0, f, g1, g2, v.fb, fbShift, false);
-      else if (in) FmOpKernel::compute(y, in, p0, f, g1, g2, false);
-      else FmOpKernel::compute_pure(y, p0, f, g1, g2, false);
+      for (int i = 0; i < kBlock; ++i) y[i] = mk1Kernel(p0 + uint32_t(i) * f, Lb[i], ca);
     }
     op.phase += inc[idx] << 6;
-    routeOut(out, y, add);
+    routeOut(out, y, add, kBlock);
     has[outbus] = true;
-    const int32_t pk = peakOf(y);
+    const int32_t pk = peakOf(y, kBlock);
     if (pk > peaks[idx]) peaks[idx] = pk;
   }
+}
 
+// Modern operators (R-E14): MSFA's 24-bit kernel (fm_op_kernel.cc) at
+// `oversample` times the engine rate, added to osSum. Gains ramp linearly over
+// the block. Feedback taps lie one and two engine-rate samples back, as in
+// Mk I, so the oversampling does not change the feedback timbre (D-E24).
+void Engine::Impl::renderModernOps(VoiceRt& v, const uint32_t* inc, const bool* on) {
+  constexpr int kMaxN = kBlock * kMaxOversample;
+  const int os = oversample, n = kBlock * os;
+  const int lgOs = os == 4 ? 2 : (os == 2 ? 1 : 0);
+  const int lgN = 6 + lgOs;
+  int32_t sum[kMaxN] = {};
+  int32_t bus[2][kMaxN];
+  bool has[3] = {true, false, false};
+  ChainInfo ch;
+  if (fbShift < 16) ch = chainOf(alg);
+  const bool chain = ch.start >= 0 && ch.end != ch.start;
+  // Carrier 1/C as a linear gain on the carrier itself, so feedback and
+  // loudness match Mk I's in-kernel carrierAtt (R-E14).
+  const int64_t recip = kCarrierRecip[carrierCount(alg)];
+
+  int32_t gain[6], dgain[6];
+  bool silent[6];
+  uint32_t phase[6];  // in 1/os units, so that stepping by inc is exact
+  for (int j = 0; j < 6; ++j) {
+    int32_t g2 = 0;
+    if (on[j]) {
+      g2 = Exp2::lookup((L[j][kBlock - 1] << 16) - (14 << 24));
+      if ((AlgTable::flags(alg, j) & 3) == 0) g2 = int32_t((int64_t(g2) * recip) >> 16);
+    }
+    const int32_t g1 = v.op[j].gainOut < 0 ? g2 : v.op[j].gainOut;
+    v.op[j].gainOut = g2;
+    gain[j] = g1;
+    dgain[j] = (g2 - g1 + (n >> 1)) >> lgN;
+    silent[j] = !on[j] || !(g1 >= kLevelThresh || g2 >= kLevelThresh);
+    phase[j] = v.op[j].phase << lgOs;
+    v.op[j].phase += inc[j] << 6;
+  }
+  auto kernel = [&](int j, int32_t mod) -> int32_t {
+    gain[j] += dgain[j];
+    const int32_t s = Sin::lookup(int32_t((phase[j] >> lgOs) + uint32_t(mod)));
+    phase[j] += inc[j];
+    return int32_t((int64_t(s) * int64_t(gain[j])) >> 24);
+  };
+  auto feedback = [&](int i) -> int32_t {  // y[i - os] + y[i - 2 os], ring of 2 os samples
+    return (v.fbOs[(i + os) & (2 * os - 1)] + v.fbOs[i & (2 * os - 1)]) >> (fbShift + 1);
+  };
+  auto route = [&](int j, const int32_t* y) {
+    const int ob = AlgTable::flags(alg, j) & 3;
+    const bool add = (AlgTable::flags(alg, j) & kOutBusAdd) != 0 && has[ob];
+    routeOut(ob == 0 ? sum : bus[ob - 1], y, add, n);
+    has[ob] = true;
+    const int32_t pk = peakOf(y, n);
+    if (pk > peaks[j]) peaks[j] = pk;
+  };
+
+  int32_t y[kMaxN];
+  for (int idx = 0; idx < 6; ++idx) {
+    const int flags = AlgTable::flags(alg, idx);
+    if (chain && idx >= ch.start && idx <= ch.end) {
+      if (idx != ch.start) continue;
+      int32_t chOut[6][kMaxN];
+      for (int i = 0; i < n; ++i) {
+        int32_t x = feedback(i);
+        for (int j = ch.start; j <= ch.end; ++j) {
+          x = kernel(j, x);
+          if (!on[j]) x = 0;
+          chOut[j][i] = x;
+        }
+        v.fbOs[i & (2 * os - 1)] = x;
+      }
+      for (int j = ch.start; j <= ch.end; ++j) route(j, chOut[j]);
+      continue;
+    }
+    const int outbus = flags & 3, inbus = (flags >> 4) & 3;
+    if (silent[idx]) {
+      if ((flags & kOutBusAdd) == 0) has[outbus] = false;
+      continue;
+    }
+    const int32_t* in = (inbus == 0 || !has[inbus]) ? nullptr : bus[inbus - 1];
+    if (in == nullptr && (flags & 0xc0) == 0xc0 && fbShift < 16) {
+      for (int i = 0; i < n; ++i) v.fbOs[i & (2 * os - 1)] = y[i] = kernel(idx, feedback(i));
+    } else if (in) {
+      for (int i = 0; i < n; ++i) y[i] = kernel(idx, in[i]);
+    } else {
+      for (int i = 0; i < n; ++i) y[i] = kernel(idx, 0);
+    }
+    route(idx, y);
+  }
+  for (int i = 0; i < n; ++i) osSum[i] += sum[i];
+}
+
+// Modern output: osSum (Q24 voice sum) down to the engine rate.
+void Engine::Impl::decimate(int32_t* tap, float* out) {
+  const double dc = (blockCount & 1) ? -1e-20 : 1e-20;  // R-E15
+  for (int i = 0; i < kBlock; ++i) {
+    const int64_t* x = osSum + i * oversample;
+    double y = double(x[0]);
+    if (oversample == 4) {
+      const double a = half4to2.process(double(x[0]), double(x[1]), dc);
+      const double b = half4to2.process(double(x[2]), double(x[3]), dc);
+      y = half2to1.process(a, b, dc);
+    } else if (oversample == 2) {
+      y = half2to1.process(double(x[0]), double(x[1]), dc);
+    }
+    tap[i] = int32_t(y / 2048.0);
+    out[i] = float(y / 134217728.0);
+  }
 }
 
 void Engine::Impl::render(int32_t* tap, float* out) {
@@ -711,12 +796,14 @@ void Engine::Impl::render(int32_t* tap, float* out) {
   std::memset(tap, 0, sizeof(int32_t) * kBlock);
   int64_t acc[kBlock] = {};
   int32_t vsum[kBlock];
+  const bool modern = mode == EngineMode::Modern;
+  if (modern) std::memset(osSum, 0, sizeof(osSum));
   for (auto& v : voices) {
     if (!v.active) continue;
     renderVoice(v, vsum);
     if (dacOn) {
       for (int i = 0; i < kBlock; ++i) tap[i] += dacQuantise(vsum[i] >> 11);
-    } else {
+    } else if (!modern) {
       for (int i = 0; i < kBlock; ++i) {
         tap[i] += vsum[i] >> 11;
         acc[i] += vsum[i];
@@ -745,6 +832,8 @@ void Engine::Impl::render(int32_t* tap, float* out) {
       ic2 = 2.0 * v2 - ic2 + dc;
       out[i] = float(v2 / 65536.0);
     }
+  } else if (modern) {
+    decimate(tap, out);
   } else {
     for (int i = 0; i < kBlock; ++i) out[i] = float(double(acc[i]) / 134217728.0);
   }
