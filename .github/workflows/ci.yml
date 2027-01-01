@@ -49,15 +49,23 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      # Not scripts/install-deps.sh: without the WebKitGTK headers that the template
-      # installs, nothing can bring a web view back unnoticed (D-PL8).
-      - name: Linux dependencies
+      # Linux builds in the same image and through the same script as on a developer's machine.
+      - name: Build image name
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
-            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev \
-            libxrandr-dev libxrender-dev libegl-dev xvfb xauth
+        id: image
+        run: echo "name=$(scripts/docker-build.sh --print-image)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+        if: runner.os == 'Linux'
+      - name: Build image (cached)
+        if: runner.os == 'Linux'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          tags: ${{ steps.image.outputs.name }}
+          load: true
+          cache-from: type=gha,scope=build-image
+          cache-to: type=gha,scope=build-image,mode=max
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
         with:
@@ -69,11 +77,17 @@ jobs:
       - name: macOS dependencies
         if: runner.os == 'macOS'
         run: brew install ninja
+      - name: Configure, build and test (Linux, in the container)
+        if: runner.os == 'Linux'
+        run: scripts/docker-build.sh ${{ matrix.preset }}
       - name: Configure
+        if: runner.os != 'Linux'
         run: cmake --preset ${{ matrix.preset }} ${{ matrix.configure }}
       - name: Build
+        if: runner.os != 'Linux'
         run: cmake --build --preset ${{ matrix.preset }}
       - name: Tests (core, plugin and interface, pluginval strictness 10 (AC-PL1), licence)
+        if: runner.os != 'Linux'
         run: ctest --preset ${{ matrix.preset }}
       - name: Audio Unit (auval, pluginval)
         if: runner.os == 'macOS'

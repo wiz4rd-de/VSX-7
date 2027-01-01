@@ -31,6 +31,7 @@ packages=(
     ca-certificates
     curl
     file
+    python3              # licence, generator and interface-data checks (CTest)
 
     # JUCE on Linux (https://github.com/juce-framework/JUCE/blob/master/docs/Linux%20Dependencies.md)
     libasound2-dev
@@ -47,7 +48,6 @@ packages=(
     libxrandr-dev
     libxrender-dev
     libxi-dev            # required since JUCE 9 (unless JUCE_USE_XINPUT=0)
-    libwebkit2gtk-4.1-dev
     libegl-dev           # juce_opengl uses EGL instead of GLX since JUCE 9
     libglu1-mesa-dev
     mesa-common-dev

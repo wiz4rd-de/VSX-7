@@ -24,8 +24,8 @@ cmake --build build/dev --parallel
 ctest --test-dir build/dev --output-on-failure
 
 # Everything: plugin, standalone, interface tests, pluginval
-cmake --workflow --preset linux-release          # macos-release, windows-release; linux-asan = unit tests with sanitizers
-scripts/docker-build.sh linux-release            # the same in the template's Ubuntu 24.04 container
+scripts/docker-build.sh [linux-release|linux-asan]   # Linux: always in the container, same image and script as CI (linux-asan = unit tests with sanitizers)
+cmake --workflow --preset macos-release          # or windows-release, on those systems
 ```
 
 Presets build in `build/<preset>/`, `web/build.sh` in `build/web`.

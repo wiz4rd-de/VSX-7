@@ -70,15 +70,23 @@ jobs:
       ART: build/${{ matrix.preset }}/plugins/VSX-7/VSX-7_artefacts/Release
     steps:
       - uses: actions/checkout@v4
-      # Not scripts/install-deps.sh: without the WebKitGTK headers that the template
-      # installs, nothing can bring a web view back unnoticed (D-PL8).
-      - name: Linux dependencies
+      # Linux builds in the same image and through the same script as on a developer's machine.
+      - name: Build image name
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
-            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev \
-            libxrandr-dev libxrender-dev libegl-dev xvfb xauth
+        id: image
+        run: echo "name=$(scripts/docker-build.sh --print-image)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+        if: runner.os == 'Linux'
+      - name: Build image (cached)
+        if: runner.os == 'Linux'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          tags: ${{ steps.image.outputs.name }}
+          load: true
+          cache-from: type=gha,scope=build-image
+          cache-to: type=gha,scope=build-image,mode=max
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
         with:
@@ -94,10 +102,15 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build and test (Linux, in the container)
+        if: runner.os == 'Linux'
+        run: scripts/docker-build.sh ${{ matrix.preset }}
       # The tests stay on only because they fetch pluginval; they are not built.
       - name: Configure
+        if: runner.os != 'Linux'
         run: cmake --preset ${{ matrix.preset }} ${{ matrix.configure }}
       - name: Build
+        if: runner.os != 'Linux'
         run: cmake --build --preset ${{ matrix.preset }} --target VSX-7_All
       - name: Find pluginval (GPL tool, never in the repository or the packages)
         shell: bash
@@ -158,12 +171,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: '& $env:PLUGINVAL --strictness-level 10 --validate-in-process --validate "$env:ART/VST3/VSX-7.vst3"'
-      - name: Smoke test — pluginval strictness 10 on the packaged VST3 (xvfb)
+      - name: Smoke test — pluginval strictness 10 on the packaged VST3 and LV2 (Linux, in the container)
         if: runner.os == 'Linux'
-        run: xvfb-run -a "$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$ART/VST3/VSX-7.vst3"
-      - name: Smoke test — pluginval strictness 10 on the packaged LV2 (xvfb)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a "$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$ART/LV2/VSX-7.lv2"
+        run: |
+          for plugin in "$ART/VST3/VSX-7.vst3" "$ART/LV2/VSX-7.lv2"; do
+            docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" "${{ steps.image.outputs.name }}" \
+              xvfb-run -a "$PLUGINVAL" --strictness-level 10 --validate-in-process --validate "$plugin"
+          done
       - name: Smoke test — pluginval strictness 10 on the packaged AU (macOS)
         if: runner.os == 'macOS'
         run: |

@@ -24,3 +24,6 @@ CMakeLists.txt
 .gitignore
 .gitattributes
 CLAUDE.md
+
+# Without the WebKitGTK headers, so that no web view can come back unnoticed (DECISIONS.md D-PL8).
+scripts/install-deps.sh

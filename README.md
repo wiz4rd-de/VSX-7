@@ -38,7 +38,7 @@ licences of VSX-7 and of the third-party code built into it.
 | Build | Tools |
 | --- | --- |
 | Desktop (all) | CMake ≥ 3.25, Ninja, a C++20 compiler (Xcode 15+, MSVC 2022, GCC 13), Git, Python 3 (tests) |
-| Ubuntu 24.04 | `sudo apt install build-essential cmake ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev libxrender-dev libegl-dev xvfb xauth`, or the template's `scripts/install-deps.sh`, which installs more |
+| Linux | Docker only, or on Ubuntu 24.04 the packages that `scripts/install-deps.sh` installs |
 | Windows | Visual Studio 2022; run the commands in its Developer PowerShell |
 | WebAssembly / web | Emscripten SDK 6.0.13 (`./emsdk install 6.0.13 && ./emsdk activate 6.0.13 && source ./emsdk_env.sh`), Node.js 26 |
 
@@ -48,15 +48,18 @@ versions pinned in `cmake/Versions.cmake`, into `.cache/deps/`.
 ## Desktop: configure, build, test
 
 ```sh
-cmake --workflow --preset linux-release      # or macos-release (universal), windows-release
+scripts/docker-build.sh                      # Linux: in the container that GitHub uses too
+cmake --workflow --preset macos-release      # macOS (universal)
+cmake --workflow --preset windows-release    # Windows
 ```
 
 This configures, builds and runs every test in `build/<preset>/`: the core suite,
 the plugin and its interface, pluginval (VST3, LV2), the licence checks and the
 benchmark. On Linux the tests open a virtual screen by themselves. The single
 steps are `cmake --preset <p>`, `cmake --build --preset <p>` and
-`ctest --preset <p>`. `linux-asan` runs the unit tests with ASan and UBSan, and
-`scripts/docker-build.sh` builds the Linux presets in an Ubuntu 24.04 container.
+`ctest --preset <p>`. `scripts/docker-build.sh linux-asan` runs the unit tests with ASan and UBSan.
+CI and the release workflow call the same script, so a local Linux build matches
+theirs. `cmake --workflow --preset linux-release` builds without the container.
 
 Options: `VSX7_BUILD_PLUGIN` (default ON), `TEMPLATE_BUILD_TESTS` (default ON),
 `TEMPLATE_COPY_PLUGIN_AFTER_BUILD` (default OFF: copies the plugins into your
