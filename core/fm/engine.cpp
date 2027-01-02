@@ -340,6 +340,7 @@ void Engine::Impl::startVoice(VoiceRt& v, int note, int velocity, int32_t portaF
   v.sustained = false;
   v.active = true;
   computeOps(v, true);
+  for (auto& o : v.op) o.amDepth = -1;
   if (voice[136]) {  // oscillator key sync
     for (auto& o : v.op) o.phase = 0;
     for (auto& f : v.fbOs) f = 0;
@@ -510,6 +511,7 @@ void Engine::Impl::renderVoice(VoiceRt& v, int32_t* vsum) {
 
   const bool mk1 = mode == EngineMode::MkI;
   const bool quant = mk1 && !dbg.noQuantise;
+  const bool smoothAm = mk1 && mk1Oversample;
   const uint8_t mask = voice[155];
   uint32_t inc[6];
   int maxL[6];
@@ -543,10 +545,16 @@ void Engine::Impl::renderVoice(VoiceRt& v, int32_t* vsum) {
     if (op.ams != 0) {
       const uint32_t sensamp = uint32_t((uint64_t(amdMod) * uint64_t(op.ams)) >> 24);
       const uint32_t pt = uint32_t(det::exp(double(sensamp) / 262144.0 * 0.07 + 12.2));
+      // The LFO moves once per block. Mk I with oversampling ramps to the new
+      // value, plain Mk I steps and Modern ramps its gain later (D-E26).
+      const int64_t from = smoothAm && op.amDepth >= 0 ? op.amDepth : int64_t(pt);
+      const int64_t step = int64_t(pt) - from;
       for (int i = 0; i < kBlock; ++i) {
-        const int32_t l = Lb[i] - int32_t((int64_t(Lb[i]) * int64_t(pt)) >> 24);
+        const int64_t depth = from + ((step * (i + 1)) >> 6);
+        const int32_t l = Lb[i] - int32_t((int64_t(Lb[i]) * depth) >> 24);
         Lb[i] = l < 0 ? 0 : l;
       }
+      op.amDepth = smoothAm ? int64_t(pt) : -1;
     }
     int m = 0;
     for (int i = 0; i < kBlock; ++i) m = Lb[i] > m ? Lb[i] : m;

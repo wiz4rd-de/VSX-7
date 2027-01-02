@@ -423,6 +423,37 @@ TEST_CASE("AC-E1.6 Mk I oversampling removes the aliases of high bright notes, a
       }
 }
 
+TEST_CASE("AC-E1.7 Mk I oversampling ramps the LFO amplitude modulation within a block", "[tier1][lfo]") {
+  // Sine at note 83 (988 Hz), LFO sine at full depth: energy more than 300 Hz away from the note.
+  const size_t n = 65536;
+  auto away = [&](bool os, int amd) {
+    Voice v = testVoice();
+    opp(v, 1, P::kOpAms) = 3;
+    v[size_t(P::kLfoSpeed)] = 35;
+    v[size_t(P::kLfoDelay)] = 0;
+    v[size_t(P::kLfoAmd)] = uint8_t(amd);
+    v[size_t(P::kLfoWave)] = 4;
+    Engine e;
+    e.setMode(EngineMode::MkI, false, false, os);
+    e.setVoice(v.data());
+    e.noteOn(83, 100);
+    renderBlocks(e, 80);
+    const auto mag = spectrum(renderBlocks(e, int(n) / kBlock).out.data(), n);
+    const double bin = kInternalRate / double(n);
+    double total = 0, off = 0;
+    for (size_t i = size_t(20.0 / bin); double(i) * bin < 16000.0; ++i) {
+      const double p = mag[i] * mag[i];
+      total += p;
+      if (std::fabs(double(i) * bin - 987.77) > 300.0) off += p;
+    }
+    return 10.0 * std::log10(off / total);
+  };
+  const double still = away(true, 0), ramped = away(true, 99), stepped = away(false, 99);
+  INFO("no AM " << still << ", ramped " << ramped << ", stepped " << stepped << " dB");
+  CHECK(ramped < still + 6.0);
+  CHECK(ramped < stepped - 10.0);
+}
+
 TEST_CASE("AC-E1.6 switching Mk I oversampling keeps notes sounding without a step", "[tier1][alias]") {
   for (bool dac : {false, true}) {
     Engine a, b;  // b switches, a does not
