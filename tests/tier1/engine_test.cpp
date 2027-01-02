@@ -7,6 +7,8 @@
 #include <map>
 
 #include "engine_harness.h"
+#include "sysex/default_bank.h"
+#include "sysex/voice.h"
 
 using namespace vsx7;
 using namespace vsx7::fm;
@@ -350,18 +352,21 @@ TEST_CASE("AC-E8.2 (T1-8) feedback: clean at FB 0, monotonic 2nd harmonic, no fs
   }
 }
 
-TEST_CASE("AC-E1.5 (T1-12) coarse 31 at note 84 aliases to 49096 - f", "[tier1][alias]") {
-  Voice v = testVoice();
-  opp(v, 1, P::kOpCoarse) = 31;
-  Bench b(v, EngineMode::Modern);
-  b.e.noteOn(84, 100);
-  b.run(0.05);
-  const Rendered r = b.run(0.5);
+TEST_CASE("AC-E1.5 (T1-12) coarse 31 at note 84 aliases to 49096 - f in Mk I and is removed in Modern", "[tier1][alias]") {
   const size_t n = 16384;
-  const auto mag = spectrum(r.out.data(), n);
-  size_t best = 1;
-  for (size_t i = 1; i < mag.size(); ++i)
-    if (mag[i] > mag[best]) best = i;
+  auto render = [&](EngineMode m, int coarse) {
+    Voice v = testVoice();
+    opp(v, 1, P::kOpCoarse) = uint8_t(coarse);
+    Bench b(v, m);
+    b.e.noteOn(84, 100);
+    b.run(0.05);
+    return spectrum(b.run(0.5).out.data(), n);
+  };
+  auto peakBin = [](const std::vector<double>& mag) {
+    return size_t(std::max_element(mag.begin() + 1, mag.end() - 1) - mag.begin());
+  };
+  const auto mag = render(EngineMode::MkI, 31);
+  const size_t best = peakBin(mag);
   // parabolic interpolation
   const double a = mag[best - 1], bb = mag[best], c = mag[best + 1];
   const double frac = 0.5 * (a - c) / (a - 2 * bb + c);
@@ -369,6 +374,51 @@ TEST_CASE("AC-E1.5 (T1-12) coarse 31 at note 84 aliases to 49096 - f", "[tier1][
   const double expected = 49096.0 - 31.0 * 440.0 * std::pow(2.0, (84 - 69) / 12.0);
   INFO("peak " << f << " expected " << expected);
   CHECK(std::fabs(f / expected - 1.0) <= 0.002);
+
+  const auto ref = render(EngineMode::Modern, 1), high = render(EngineMode::Modern, 31);
+  const double left = db(high[peakBin(high)] / ref[peakBin(ref)]);
+  INFO("Modern residue " << left << " dB");
+  CHECK(left < -80.0);
+}
+
+TEST_CASE("AC-E1.5 Modern keeps high bright notes free of aliases, also under pitch bend", "[tier1][alias]") {
+  const size_t n = 32768;
+  for (int slot : {2, 7}) {  // E.PIANO, MARIMBA
+    sysex::Voice sv;
+    sysex::unpackVoice(sysex::defaultBankPacked() + (slot - 1) * 128, sv);
+    Voice v(156);
+    sysex::effectiveVoice(sv.raw, v.data());
+    v[155] = 0x3F;
+    for (int op = 1; op <= 6; ++op) {
+      for (int i = 0; i < 7; ++i) opp(v, op, P::kOpR1 + i) = 99;
+      opp(v, op, P::kOpFine) = 0;
+      opp(v, op, P::kOpDetune) = 7;
+    }
+    for (int i = 130; i < 134; ++i) v[size_t(i)] = 50;
+    v[139] = v[140] = 0;  // LFO depths
+    for (double engineRate : {kInternalRate, 96000.0})
+      for (int note : {84, 96})
+        for (int bend : {8192, 8192 + 1638}) {
+          Bench b(v, EngineMode::Modern);
+          b.e.prepare(engineRate);
+          b.e.pitchBend(bend);
+          b.e.noteOn(note, 127);
+          b.run(0.1);
+          const auto mag = spectrum(renderBlocks(b.e, int(n) / kBlock).out.data(), n);
+          // partials lie on multiples of half the note frequency (coarse 0 = 0.5)
+          const double f0 = 220.0 * std::pow(2.0, (note - 69 + 2.0 * (bend - 8192) / 8192.0) / 12.0);
+          const double bin = engineRate / double(n);
+          double total = 0, off = 0;
+          for (size_t i = size_t(20.0 / bin); double(i) * bin < 16000.0; ++i) {
+            const double fr = double(i) * bin, e = mag[i] * mag[i];
+            total += e;
+            if (std::fabs(fr - std::round(fr / f0) * f0) > 60.0) off += e;
+          }
+          INFO("slot " << slot << " rate " << engineRate << " note " << note << " bend " << bend << ": "
+                       << 10.0 * std::log10(off / total) << " dB");
+          CHECK(10.0 * std::log10(off / total) < -80.0);
+        }
+  }
 }
 
 TEST_CASE("AC-E11.1 voice stealing takes the earliest note-on, or a released voice", "[tier1][voices]") {
