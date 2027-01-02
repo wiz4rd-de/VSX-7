@@ -44,6 +44,7 @@ void Core::Impl::firstRun() {
   ps.settings[int(SettingId::KeyboardPlay)] = 1;
   ps.settings[int(SettingId::Zoom)] = 0;
   ps.settings[int(SettingId::OpOrder)] = 0;
+  ps.settings[int(SettingId::Mk1Oversample)] = 0;
   opMask = 0x3F;
   comparing = false;
   applySettingsStruct();
@@ -82,6 +83,7 @@ void Core::Impl::applySettingsStruct() {
   settings.dac = ps.settings[int(SettingId::Dac)] != 0;
   settings.hostRate = ps.settings[int(SettingId::HostRate)] != 0;
   settings.classicVelocity = ps.settings[int(SettingId::ClassicVelocity)] != 0;
+  settings.mk1Oversample = ps.settings[int(SettingId::Mk1Oversample)] != 0;
 }
 
 void Core::Impl::onCommand(const Command& c, const uint8_t* payload, int len) {

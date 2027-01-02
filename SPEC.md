@@ -148,6 +148,7 @@ Panel globals are not in SysEx. They are saved in state.
 | --- | --- | --- | --- |
 | Engine | Mk I / Modern | Mk I | state |
 | DAC emulation (Mk I only) | on/off | on | state |
+| Oversampling (Mk I only) | on/off | off | state |
 | Render at host rate | on/off | off | state |
 | Classic velocity scaling | on/off | off | state |
 | Computer keyboard play | on/off | on (standalone, web), off (plugin) | state |
@@ -220,7 +221,7 @@ State contains:
 
 Panel mode, pages and dialogs are **not** saved. Every start shows the splash and then PLAY (F-1).
 
-The blob begins with the magic `"VSX7"` and a u16 version (1), and ends with a CRC32 (IEEE 802.3) of everything before it. The field layout in between is latitude (§14), but must be documented in `docs/STATE.md`.
+The blob begins with the magic `"VSX7"` and a u16 version (2; version 1 blobs still load completely), and ends with a CRC32 (IEEE 802.3) of everything before it. The field layout in between is latitude (§14), but must be documented in `docs/STATE.md`.
 
 | Case | Behaviour |
 | --- | --- |
@@ -831,9 +832,9 @@ q   = sign(s) × ((m >> e) << e)                          // sign + 11-bit manti
 - All four start at 0 and are not saved.
 
 **R-E14 Engine modes.**
-- **Mk I** (default): R-E3 kernel, R-E6 frequency quantisation, DAC stage available.
+- **Mk I** (default): R-E3 kernel, R-E6 frequency quantisation, DAC stage available. With the setting "Oversampling (Mk I only)" on, the kernel runs at the same multiple of the engine rate as Modern, and each voice is low-passed and decimated before its DAC step. Off, Mk I computes one sample per engine sample, as the hardware does.
 - **Modern:** MSFA `fm_op_kernel` (24-bit) at 4× the engine rate (2× from 88 kHz, 1× from 176 kHz in "render at host rate"), low-passed and decimated to the engine rate, so that FM does not alias audibly. It uses the same envelope, voice and controller code, no frequency quantisation and no DAC stage. Carrier 1/C scaling is applied as a linear multiply, so both modes are equally loud.
-- Switching engine mode or DAC takes effect at the next block, without stopping notes.
+- Switching engine mode, DAC or oversampling takes effect at the next block, without stopping notes.
 - Switching "render at host rate" stops all voices and re-prepares; notes resume on the next note-on.
 
 **R-E15 Real-time safety.**
@@ -1261,7 +1262,7 @@ These were chosen by the owner. The tests rely on them.
 ```cpp
 namespace vsx7 {
 struct Settings { EngineMode engine = EngineMode::MkI; bool dac = true; bool hostRate = false;
-                  bool classicVelocity = false; };
+                  bool classicVelocity = false; bool mk1Oversample = false; };
 class Instrument {
 public:
   explicit Instrument(double hostSampleRate, int maxBlock);   // allocates everything here
@@ -1393,6 +1394,7 @@ Every criterion is an automated test whose name contains its AC ID. Unless a cri
 | AC-E8.2 (T1-8) | Test voice in Modern mode, OP1 FB 0…7 | Measured | FB 0: THD < −60 dB. The 2nd harmonic changes monotonically with FB. FB 7: no line at fs/2 above −60 dB in the spectrum of `y[n] − y[n−2]`. |
 | AC-E9.1 | Values ±0, ±2047, ±2048, ±4095, ±8191, ±16383, ±40000 | Quantised | Exactly as R-E9 |
 | AC-E1.5 (T1-12) | (a) Test voice with OP1 coarse 31, note 84 (f = 31 × 1046.50 Hz = 32,441.6 Hz). (b) The default-bank voices E.PIANO and MARIMBA in Modern mode with envelopes held at maximum and LFO and detune off, velocity 127, notes 84 and 96, pitch bend 0 and +40 cents | The internal-rate spectrum is taken | (a) Mk I: the strongest peak lies at 49,096 − f = 16,654.4 Hz ± 0.2 % (the aliased image; no oversampling, as in the hardware). Modern: no line above −80 dB relative to the same voice at coarse 1. (b) The non-harmonic energy below 16 kHz is below −80 dB of the total |
+| AC-E1.6 | E.PIANO in Mk I with envelopes held at maximum and LFO and detune off, velocity 127, notes 84 and 96, pitch bend 0 and +40 cents, DAC on and off, with and without oversampling | (a) The internal-rate spectrum is taken. (b) Oversampling is switched every 4 blocks while a note sounds | (a) With oversampling, no line below 16 kHz away from the partials is above −70 dB relative to the strongest partial. (b) The note keeps sounding, and no sample step exceeds 4 times the largest step without switching |
 | AC-E10.1 | 16 voices, OL 99, velocity 127, KVS 7 | Rendered | \|output\| ≤ 1.0. Volume 0 → silence. Volume 64 → gain (64/127)² ± 0.01 dB. |
 | AC-E10.2 | 16 voices of INIT VOICE in Modern mode on the same note (72, 84, 96), host rate 48 kHz, volume 127 | The non-harmonic energy below 16 kHz is compared with a plain hard clip of the same signal | At least 20 dB lower. A signal that stays within ±1.0 passes bit-exactly, and the output does not depend on the host block size. |
 | AC-E11.1 | 16 held notes | A 17th note | The earliest note-on is stolen. With one of 16 released, that one is stolen. |

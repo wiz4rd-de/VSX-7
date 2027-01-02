@@ -75,6 +75,10 @@
       DAC emulation (Mk I only)
     </label>
     <label class="line">
+      <input tabindex="0" type="checkbox" checked={s.mk1Oversample === 1} disabled={s.engine !== 0} data-testid="setting-mk1Oversample" onchange={(e) => set('mk1Oversample', e.currentTarget.checked ? 1 : 0)} />
+      Oversampling (Mk I only)
+    </label>
+    <label class="line">
       <input tabindex="0" type="checkbox" checked={s.hostRate === 1} data-testid="setting-hostRate" onchange={(e) => set('hostRate', e.currentTarget.checked ? 1 : 0)} />
       Render at host rate
     </label>

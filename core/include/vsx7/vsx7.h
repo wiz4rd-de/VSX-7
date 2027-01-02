@@ -17,6 +17,7 @@ struct Settings {
   bool dac = true;
   bool hostRate = false;
   bool classicVelocity = false;
+  bool mk1Oversample = false;
 };
 
 constexpr double kInternalRate = 49096.0;  // R-E1
@@ -64,7 +65,7 @@ enum class Global : int32_t {
   Count = 7
 };
 
-// Settings (§4.4) that live in state. Engine/Dac/HostRate/ClassicVelocity map
+// Settings (§4.4) that live in state. Engine/Dac/HostRate/ClassicVelocity/Mk1Oversample map
 // onto vsx7::Settings; the others are UI settings the core stores for the UI.
 enum class SettingId : int32_t {
   Engine = 0,          // 0 Mk I, 1 Modern
@@ -74,7 +75,8 @@ enum class SettingId : int32_t {
   KeyboardPlay = 4,    // 0/1
   Zoom = 5,            // 0 = fit (never set), else 50..200 in steps of 10
   OpOrder = 6,         // 0 OP1->OP6, 1 OP6->OP1
-  Count = 7
+  Mk1Oversample = 7,   // 0/1
+  Count = 8
 };
 
 enum BankId : int32_t { kBankInt = 0, kBankCrt = 1 };

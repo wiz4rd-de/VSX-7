@@ -446,11 +446,13 @@ SettingsScreen::SettingsScreen(Context& c) : Layer(c, "settings", "Settings", {1
   first_ = &pair(83, 105, SettingId::Engine, "engine-mk1", "Mk I", "engine-modern", "Modern");
   auto& dac = check(25, 133, "dac", "DAC emulation (Mk I only)", SettingId::Dac);
   dac.enabledWhen = [&c] { return c.model.get(SettingId::Engine) == 0; };
-  check(25, 161, "hostRate", "Render at host rate", SettingId::HostRate);
-  check(25, 189, "classicVelocity", "Classic velocity scaling", SettingId::ClassicVelocity);
-  check(25, 248, "keyboardPlay", "Computer keyboard play", SettingId::KeyboardPlay);
+  auto& oversample = check(25, 161, "mk1Oversample", "Oversampling (Mk I only)", SettingId::Mk1Oversample);
+  oversample.enabledWhen = dac.enabledWhen;
+  check(25, 189, "hostRate", "Render at host rate", SettingId::HostRate);
+  check(25, 217, "classicVelocity", "Classic velocity scaling", SettingId::ClassicVelocity);
+  check(25, 276, "keyboardPlay", "Computer keyboard play", SettingId::KeyboardPlay);
 
-  auto& zoom = make<TextButton>(61, 267, 72, 24, "setting-zoom", "", nullptr);
+  auto& zoom = make<TextButton>(61, 295, 72, 24, "setting-zoom", "", nullptr);
   zoom.setTitle("Zoom");
   zoom.arrow = true;
   zoom.textFont = medium(14.f);
@@ -463,9 +465,9 @@ SettingsScreen::SettingsScreen(Context& c) : Layer(c, "settings", "Settings", {1
     for (int z = 50; z <= 200; z += 10)
       items.push_back({juce::String(z) + " %", [&c, z] { c.setSetting(SettingId::Zoom, z); }, true, false,
                        c.model.get(SettingId::Zoom) == z, "zoom-" + juce::String(z)});
-    c.screens.openMenu("Zoom", std::move(items), {221, 471}, &zoom);
+    c.screens.openMenu("Zoom", std::move(items), {221, 499}, &zoom);
   };
-  pair(208, 310, SettingId::OpOrder, "opOrder-0", "OP1→OP6", "opOrder-1", "OP6→OP1");
+  pair(208, 338, SettingId::OpOrder, "opOrder-0", "OP1→OP6", "opOrder-1", "OP6→OP1");
 
   auto& channel = make<TextButton>(587, 96, 48, 24, "setting-midiChannel", "", nullptr);
   channel.setTitle("Receive channel");
@@ -502,9 +504,9 @@ void SettingsScreen::paintBox(juce::Graphics& g) {
   drawText(g, "SETTINGS", semiBold(18.f, 0.12f), colour::kLegend, {25.f, 20.f, 200.f, 22.f}, Just::centredLeft);
   heading(25, 79, "SOUND");
   label(25, 105, "Engine");
-  heading(25, 222, "INTERFACE");
-  label(25, 279, "Zoom");
-  label(25, 310, "Operator order in programmer");
+  heading(25, 250, "INTERFACE");
+  label(25, 307, "Zoom");
+  label(25, 338, "Operator order in programmer");
   heading(497, 79, "MIDI");
   label(497, 108, "Receive channel");
   if (model().env.standalone) heading(497, 172, "DEVICES");

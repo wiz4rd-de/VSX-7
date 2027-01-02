@@ -133,7 +133,7 @@ struct Core::Impl {
   uint8_t engVoice[156] = {};
   fm::FunctionState engFn;
   int engTune = -1;
-  int engMode[3] = {-1, -1, -1};
+  int engMode[4] = {-1, -1, -1, -1};
 
   uint8_t msgBuf[4104] = {};  // outgoing dumps / export payloads
 

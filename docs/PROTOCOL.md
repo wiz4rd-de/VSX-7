@@ -26,7 +26,7 @@ Every message is an object with a `t` field. Unknown messages are ignored.
 | `setParam` | `i` 0…155, `v` | Programmer change of a voice parameter. |
 | `setFunc` | `i` 64…77, `v` | Programmer change of a function parameter. |
 | `setGlobal` | `id`, `v` | `id` ∈ `masterTune`, `midiChannel`, `omni`, `sysInfo`, `protectInt`, `protectCrt`, `volume`. |
-| `setSetting` | `id`, `v` | `id` ∈ `engine` (0 Mk I, 1 Modern), `dac`, `hostRate`, `classicVelocity`, `keyboardPlay`, `zoom` (50…200), `opOrder` (0 OP1→OP6, 1 OP6→OP1). |
+| `setSetting` | `id`, `v` | `id` ∈ `engine` (0 Mk I, 1 Modern), `dac`, `hostRate`, `classicVelocity`, `keyboardPlay`, `zoom` (50…200), `opOrder` (0 OP1→OP6, 1 OP6→OP1), `mk1Oversample`. |
 | `writeOp` | `op` 1…6, `bytes` [21] | Paste / init operator (R-U2). |
 | `swapOps` | `a`, `b` | Swap two operators' 21 bytes. |
 | `egCopy` | `from`, `to` | Copy R1–R4/L1–L4. |

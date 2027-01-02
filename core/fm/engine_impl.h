@@ -40,7 +40,8 @@ extern const uint16_t kExptab[1024];
 extern const int32_t kFreqlut49096[1025];
 extern const int32_t kFinetab[100];
 
-// Modern mode runs its operators at up to this multiple of the engine rate (D-E24).
+// Modern, and Mk I with its oversampling setting, run the operators at up to
+// this multiple of the engine rate (D-E24, D-E25).
 constexpr int kMaxOversample = 4;
 
 struct OpRt {
@@ -63,8 +64,11 @@ struct VoiceRt {
   uint64_t serial = 0;
   OpRt op[6];        // storage order: index 0 = OP6 ... 5 = OP1
   PitchEnv peg;
-  int32_t fb[2] = {0, 0};
-  int32_t fbOs[2 * kMaxOversample] = {};  // Modern: the last two engine-rate samples of feedback output
+  int32_t fbOs[2 * kMaxOversample] = {};  // the last two engine-rate samples of feedback output, fbStep values each
+  int fbStep = 1;
+  bool decimating = false;  // Mk I oversampling: the decimators below hold this voice's signal
+  HalfBand<5> half4to2{kHalfBand4to2};
+  HalfBand<8> half2to1{kHalfBand2to1};
   int32_t porta = 0;  // Q24 offset gliding towards 0
   int32_t lastPitchMod = 0;
 };
@@ -83,7 +87,12 @@ struct Engine::Impl {
   int32_t currentPitch(const VoiceRt& v) const;  // logfreq of the voice's note incl. glide offset
   void refreshControllers();
   void renderVoice(VoiceRt& v, int32_t* vsum);
-  void renderModernOps(VoiceRt& v, const uint32_t* inc, const bool* on);
+  void renderMk1(VoiceRt& v, const uint32_t* inc, const bool* on, const int* maxL, int32_t* vsum);
+  void renderModern(VoiceRt& v, const uint32_t* inc, const bool* on);
+  template <class Kernel>
+  void runOperators(VoiceRt& v, int os, const uint32_t* inc, const bool* on, const bool* silent, int32_t* sum, Kernel&& kernel);
+  template <class T>
+  double decimateSample(HalfBand<5>& first, HalfBand<8>& second, const T* x, double dc) const;
   void decimate(int32_t* tap, float* out);
   void noteOn(int note, int velocity);
   void noteOff(int note);
@@ -117,6 +126,7 @@ struct Engine::Impl {
   EngineMode mode = EngineMode::MkI;
   bool dac = true;
   bool classicVelocity = false;
+  bool mk1Oversample = false;
 
   int bend = 8192, modwheel = 0, breathCc = 0, footCc = 0, atCc = 0;
   bool sustainOn = false;

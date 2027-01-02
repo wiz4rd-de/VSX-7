@@ -95,7 +95,7 @@ export class FakeBackend implements Backend {
     masterTune: 64, midiChannel: 1, omni: 1, sysInfo: 0, protectInt: 1, protectCrt: 0, volume: 110,
   };
   settings: Record<SettingId, number> = {
-    engine: 0, dac: 1, hostRate: 0, classicVelocity: 0, keyboardPlay: 1, zoom: 0, opOrder: 0,
+    engine: 0, dac: 1, hostRate: 0, classicVelocity: 0, keyboardPlay: 1, zoom: 0, opOrder: 0, mk1Oversample: 0,
   };
   private cb: ((events: Vsx7Event[]) => void) | null = null;
   private readonly opts: FakeOptions;

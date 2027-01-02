@@ -85,12 +85,14 @@ void Core::Impl::syncEngine() {
     engTune = tune;
     engine.setMasterTune(tune);
   }
-  const int m0 = int(settings.engine), m1 = settings.dac ? 1 : 0, m2 = settings.classicVelocity ? 1 : 0;
-  if (!engineValid || m0 != engMode[0] || m1 != engMode[1] || m2 != engMode[2]) {
+  const int m0 = int(settings.engine), m1 = settings.dac ? 1 : 0, m2 = settings.classicVelocity ? 1 : 0,
+            m3 = settings.mk1Oversample ? 1 : 0;
+  if (!engineValid || m0 != engMode[0] || m1 != engMode[1] || m2 != engMode[2] || m3 != engMode[3]) {
     engMode[0] = m0;
     engMode[1] = m1;
     engMode[2] = m2;
-    engine.setMode(settings.engine, settings.dac, settings.classicVelocity);
+    engMode[3] = m3;
+    engine.setMode(settings.engine, settings.dac, settings.classicVelocity, settings.mk1Oversample);
   }
   if (!engineValid) engine.portamentoSwitch(portaOn);  // CC65 defaults to on (R-E12)
   engineValid = true;

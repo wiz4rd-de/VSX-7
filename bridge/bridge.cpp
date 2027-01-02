@@ -261,7 +261,8 @@ bool base64Decode(const std::string& in, std::vector<uint8_t>& out) {
 // ---- ids --------------------------------------------------------------
 
 static const char* kGlobalIds[] = {"masterTune", "midiChannel", "omni", "sysInfo", "protectInt", "protectCrt", "volume"};
-static const char* kSettingIds[] = {"engine", "dac", "hostRate", "classicVelocity", "keyboardPlay", "zoom", "opOrder"};
+static const char* kSettingIds[] = {"engine", "dac", "hostRate", "classicVelocity", "keyboardPlay", "zoom", "opOrder",
+                                          "mk1Oversample"};
 
 const char* globalId(Global g) {
   const int i = int(g);
