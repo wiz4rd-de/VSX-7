@@ -51,6 +51,7 @@ struct OpRt {
   bool fixed = false;
   uint32_t ams = 0;   // ampmodsenstab value
   int32_t gainOut = 0;
+  int64_t amDepth = -1;  // LFO amplitude modulation at the end of the last block, -1 = start without a ramp
   int32_t lastLogfreq = 0;
 };
 
