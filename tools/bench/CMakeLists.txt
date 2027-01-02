@@ -7,14 +7,11 @@ if(EMSCRIPTEN)
 endif()
 
 # AC-N1.1: native < 5 % and WASM < 25 % of real time (median of 5 runs).
+# Not with sanitizers: their overhead makes the limit meaningless, and the linux-asan preset does not build the benchmark.
 if(EMSCRIPTEN)
   add_test(NAME "AC-N1.1_bench_wasm" COMMAND node $<TARGET_FILE:vsx7_bench> --limit 25)
-else()
-  add_test(NAME "AC-N1.1_bench_native" COMMAND vsx7_bench --limit 5)
-endif()
-
-if(EMSCRIPTEN)
   set_tests_properties(AC-N1.1_bench_wasm PROPERTIES LABELS "bench" RUN_SERIAL TRUE)
-else()
+elseif(NOT TEMPLATE_ENABLE_SANITIZERS)
+  add_test(NAME "AC-N1.1_bench_native" COMMAND vsx7_bench --limit 5)
   set_tests_properties(AC-N1.1_bench_native PROPERTIES LABELS "bench" RUN_SERIAL TRUE)
 endif()
