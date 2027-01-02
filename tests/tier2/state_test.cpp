@@ -50,8 +50,8 @@ void nonDefaultState(Rig& r) {
   r.global(Global::Omni, 0);
   r.global(Global::SysInfo, 1);
   r.global(Global::Volume, 77);
-  const int settings[7] = {1, 0, 1, 1, 0, 130, 1};
-  for (int s = 0; s < 7; ++s) r.simple(CmdType::SetSetting, Source::Programmer, s, settings[s]);
+  const int settings[8] = {1, 0, 1, 1, 0, 130, 1, 1};
+  for (int s = 0; s < 8; ++s) r.simple(CmdType::SetSetting, Source::Programmer, s, settings[s]);
   r.press(kBtnMemInt);  // selected memory INT, voice source CRT 9
 }
 
@@ -80,9 +80,9 @@ TEST_CASE("AC-D1.1 every state field survives saveState -> loadState", "[state]"
   CHECK(before.selMem == kBankInt);
   StateBlob blob;
   a.inst.saveState(blob);
-  REQUIRE(blob.bytes.size() == state::blobBytesV1());
+  REQUIRE(blob.bytes.size() == state::blobBytes());
   CHECK(std::memcmp(blob.bytes.data(), "VSX7", 4) == 0);
-  CHECK(blob.bytes[4] == 1);
+  CHECK(blob.bytes[4] == 2);
   CHECK(blob.bytes[5] == 0);
   CHECK(Core::validate(blob.bytes.data(), blob.bytes.size()) == Core::LoadResult::Ok);
 
@@ -192,15 +192,36 @@ TEST_CASE("AC-D1.2 corrupt blobs reset to first-run state with STATE RESET; zero
   }
 }
 
+TEST_CASE("AC-D1.1 a version 1 blob loads completely, with Mk I oversampling off", "[state]") {
+  Rig a;
+  nonDefaultState(a);
+  StateBlob blob;
+  a.inst.saveState(blob);
+  state::Persist expected = a.ps();
+  REQUIRE(expected.settings[int(SettingId::Mk1Oversample)] == 1);
+  expected.settings[int(SettingId::Mk1Oversample)] = 0;
+  blob.bytes.erase(blob.bytes.end() - 5);  // the setting version 1 does not have
+  blob.bytes[4] = 1;
+  fixCrc(blob.bytes);
+  REQUIRE(blob.bytes.size() == state::blobBytesV1());
+  Rig b;
+  b.simple(CmdType::SetSetting, Source::Programmer, int(SettingId::Mk1Oversample), 1);
+  b.render(64);
+  REQUIRE(b.inst.loadState(blob));
+  b.render(64);
+  CHECK(samePersist(b.ps(), expected));
+  CHECK_FALSE(b.inst.core().settings().mk1Oversample);
+}
+
 TEST_CASE("AC-D1.2 a blob from a newer version loads banks, buffers and function parameters only", "[state]") {
   Rig a;
   nonDefaultState(a);
   StateBlob blob;
   a.inst.saveState(blob);
   const state::Persist src = a.ps();
-  // A hypothetical version 2: same prefix, a different (longer) rest.
+  // A hypothetical version 3: same prefix, a different (longer) rest.
   std::vector<uint8_t> v2(blob.bytes.begin(), blob.bytes.begin() + long(state::kHeaderBytes + state::prefixBytes()));
-  v2[4] = 2;
+  v2[4] = 3;
   for (int i = 0; i < 40; ++i) v2.push_back(uint8_t(0xA0 + i));
   v2.resize(v2.size() + 4);
   fixCrc(v2);
@@ -252,6 +273,7 @@ TEST_CASE("AC-D6.1 empty storage starts in the R-D6 first-run state", "[state]")
   CHECK(ps.settings[int(SettingId::ClassicVelocity)] == 0);
   CHECK(ps.settings[int(SettingId::Zoom)] == 0);
   CHECK(ps.settings[int(SettingId::OpOrder)] == 0);
+  CHECK(ps.settings[int(SettingId::Mk1Oversample)] == 0);
   uint8_t init[155];
   sysex::initVoiceRaw(init);
   CHECK(std::memcmp(ps.edit.raw, init, 155) == 0);
@@ -276,6 +298,7 @@ TEST_CASE("AC-D6.1 empty storage starts in the R-D6 first-run state", "[state]")
 }
 
 TEST_CASE("state: layout offsets match docs/STATE.md", "[state]") {
+  CHECK(state::blobBytes() == 9156);
   CHECK(state::blobBytesV1() == 9155);
   CHECK(state::prefixBytes() == 9128);
   Rig r;
@@ -293,7 +316,7 @@ TEST_CASE("state: layout offsets match docs/STATE.md", "[state]") {
   r.simple(CmdType::SetSetting, Source::Programmer, int(SettingId::Zoom), 120);
   StateBlob b;
   r.inst.saveState(b);
-  REQUIRE(b.bytes.size() == 9155);
+  REQUIRE(b.bytes.size() == 9156);
   const auto& d = b.bytes;
   CHECK(std::memcmp(d.data() + 8, sysex::defaultBankPacked(), 4096) == 0);
   CHECK(d[4104] == 1);
@@ -308,12 +331,12 @@ TEST_CASE("state: layout offsets match docs/STATE.md", "[state]") {
   CHECK(d[9136] == kBankCrt);
   CHECK(d[9137 + int(Global::Volume)] == 99);
   CHECK(d[9144 + int(SettingId::Zoom)] == 120);
-  const uint32_t crc = uint32_t(d[9151]) | (uint32_t(d[9152]) << 8) | (uint32_t(d[9153]) << 16) | (uint32_t(d[9154]) << 24);
-  CHECK(crc == sysex::crc32(d.data(), 9151));
+  const uint32_t crc = uint32_t(d[9152]) | (uint32_t(d[9153]) << 8) | (uint32_t(d[9154]) << 16) | (uint32_t(d[9155]) << 24);
+  CHECK(crc == sysex::crc32(d.data(), 9152));
 }
 
 TEST_CASE("state: serialize is bounded and StateDirty follows saved-state changes", "[state]") {
-  CHECK(state::blobBytesV1() <= kMaxStateBytes);
+  CHECK(state::blobBytes() <= kMaxStateBytes);
   Rig r;
   r.log.clear();
   r.press(kBtnEdit);  // panel mode only: not saved

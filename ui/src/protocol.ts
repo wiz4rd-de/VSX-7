@@ -1,7 +1,7 @@
 // UI ⇄ core JSON protocol (docs/PROTOCOL.md — binding).
 
 export type GlobalId = 'masterTune' | 'midiChannel' | 'omni' | 'sysInfo' | 'protectInt' | 'protectCrt' | 'volume';
-export type SettingId = 'engine' | 'dac' | 'hostRate' | 'classicVelocity' | 'keyboardPlay' | 'zoom' | 'opOrder';
+export type SettingId = 'engine' | 'dac' | 'hostRate' | 'classicVelocity' | 'keyboardPlay' | 'zoom' | 'opOrder' | 'mk1Oversample';
 export type BuildKind = 'web' | 'standalone' | 'plugin';
 export type MidiState = 'ok' | 'unavailable' | 'nosysex';
 export type PanelModeName = 'PLAY' | 'EDIT' | 'EDIT_NAME' | 'FUNCTION' | 'SPLASH';

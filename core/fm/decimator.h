@@ -1,4 +1,4 @@
-// Half-band decimators for the oversampled Modern kernel (DECISIONS D-E24).
+// Half-band decimators for the oversampled operators (DECISIONS D-E24, D-E25).
 //
 // Elliptic half-band low-passes as two parallel all-pass chains (Valenzuela &
 // Constantinides 1983), run in polyphase form: each pair of input samples costs
@@ -15,6 +15,10 @@ class HalfBand {
   explicit constexpr HalfBand(const double (&c)[N]) : c_(c) {}
   void reset() {
     for (int i = 0; i < N; ++i) x_[i] = y_[i] = 0.0;
+  }
+  // State after a long constant input.
+  void settle(double level) {
+    for (int i = 0; i < N; ++i) x_[i] = y_[i] = level;
   }
   // in[0] is the older sample. dc keeps the recursive state out of the subnormal range (R-E15).
   double process(double in0, double in1, double dc) {

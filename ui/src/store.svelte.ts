@@ -49,6 +49,7 @@ export class Vsx7Store {
     keyboardPlay: 1,
     zoom: 0,
     opOrder: 0,
+    mk1Oversample: 0,
   });
   /** True once the core has reported the keyboardPlay setting. */
   keyboardPlayKnown = $state(false);

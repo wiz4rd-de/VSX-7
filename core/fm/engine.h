@@ -55,7 +55,7 @@ class Engine {
   void setFunction(const FunctionState&);
   void setMasterTune(int v0to127);
   // Takes effect at the next block without stopping notes (R-E14).
-  void setMode(EngineMode mode, bool dac, bool classicVelocity);
+  void setMode(EngineMode mode, bool dac, bool classicVelocity, bool mk1Oversample = false);
 
   void noteOn(int note, int velocity);
   void noteOff(int note);

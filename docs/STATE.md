@@ -11,16 +11,16 @@ It is written by `vsx7::state::write()` and read by `vsx7::state::read()`
 The same blob is the plugin's host state, the standalone `state.bin` and the
 web IndexedDB value (`vsx7` / `state` / `current`).
 
-## Layout (version 1)
+## Layout (version 2)
 
 All multi-byte integers are little endian. Flags are 0 or 1. Total length
-**9155 bytes** (`state::blobBytesV1()`; the maximum is `kMaxStateBytes` =
+**9156 bytes** (`state::blobBytes()`; the maximum is `kMaxStateBytes` =
 16384).
 
 | Offset | Size | Field |
 | --- | --- | --- |
 | 0 | 4 | Magic `"VSX7"` |
-| 4 | 2 | Version, u16 = 1 |
+| 4 | 2 | Version, u16 = 2 |
 | 6 | 2 | Reserved, 0 |
 | **8** | | **Prefix (banks, buffers, function parameters)** |
 | 8 | 4096 | Internal bank: 32 packed voices (SPEC §4.6), slot 1 first, 128 bytes each |
@@ -36,11 +36,14 @@ All multi-byte integers are little endian. Flags are 0 or 1. Total length
 | 9120 | 1 | Voice source bank: 0 INT, 1 CRT |
 | 9121 | 1 | Voice source slot, 1–32 |
 | 9122 | 14 | Function parameters 64–77, one byte each |
-| **9136** | | **Rest (version 1 only)** |
+| **9136** | | **Rest (not read from newer versions)** |
 | 9136 | 1 | Selected memory: 0 INT, 1 CRT |
 | 9137 | 7 | Panel globals in `vsx7::Global` order: master tune (0–127), MIDI channel (1–16), omni, SYS INFO AVAIL, protect internal, protect cartridge, master volume (0–127) |
-| 9144 | 7 | Settings in `vsx7::SettingId` order: engine (0 Mk I, 1 Modern), DAC, render at host rate, classic velocity, computer keyboard play, zoom (0 = fit, else 50–200 in steps of 10), operator order (0 OP1→OP6, 1 OP6→OP1) |
-| 9151 | 4 | CRC32 (IEEE 802.3: reflected polynomial 0xEDB88320, init and final XOR 0xFFFFFFFF) of bytes 0–9150 |
+| 9144 | 8 | Settings in `vsx7::SettingId` order: engine (0 Mk I, 1 Modern), DAC, render at host rate, classic velocity, computer keyboard play, zoom (0 = fit, else 50–200 in steps of 10), operator order (0 OP1→OP6, 1 OP6→OP1), Mk I oversampling |
+| 9152 | 4 | CRC32 (IEEE 802.3: reflected polynomial 0xEDB88320, init and final XOR 0xFFFFFFFF) of bytes 0–9151 |
+
+**Version 1** (release 0.1.0) is the same without the last setting: 7 settings
+bytes, CRC32 at offset 9151, 9155 bytes (`state::blobBytesV1()`).
 
 **Voice record** (284 bytes): the 155 raw unpacked voice bytes exactly as
 loaded (out-of-range values and non-printable name bytes included, R-D3), the
@@ -58,9 +61,10 @@ otherwise the current values with unused bits 0).
 | --- | --- |
 | Zero-length blob | First-run state (R-D6), no message (`Core::LoadResult::Empty`) |
 | Magic not `"VSX7"`, CRC mismatch, shorter than 12 bytes, or version 0 | Discard, first-run state, `  STATE RESET   ` after the splash (`Reset`) |
-| Version 1 with a length other than 9155 | As above (`Reset`) |
-| Version 1 | Every field is loaded (`Ok`) |
-| Version > 1 | CRC checked over the whole blob; only the prefix (offsets 8–9135) is loaded — banks, buffers, EDITED, voice source, function parameters — and the rest keeps its current values (`Ok`). A newer blob shorter than 8 + 9128 + 4 bytes is a `Reset`. |
+| Version 2 with a length other than 9156, version 1 with one other than 9155 | As above (`Reset`) |
+| Version 2 | Every field is loaded (`Ok`) |
+| Version 1 | Every field is loaded, Mk I oversampling is off (`Ok`) |
+| Version > 2 | CRC checked over the whole blob; only the prefix (offsets 8–9135) is loaded — banks, buffers, EDITED, voice source, function parameters — and the rest keeps its current values (`Ok`). A newer blob shorter than 8 + 9128 + 4 bytes is a `Reset`. |
 
 Field values in a blob with a valid CRC are clamped to their ranges rather
 than rejected (flags to 0/1, slot to 1–32, function parameters, globals and
@@ -68,8 +72,8 @@ zoom to their ranges). Raw voice bytes and bank bytes are never clamped.
 
 ## Compatibility rule for future versions
 
-A version *n* > 1 blob must keep bytes 0–9135 exactly as above (magic,
+A version *n* > 2 blob must keep bytes 0–9135 exactly as above (magic,
 version field, reserved field and the whole prefix) and may only change what
 follows offset 9136. It must still end with the CRC32 of everything before it.
-Version 1 readers then load its banks, buffers and function parameters, as
+Older readers then load its banks, buffers and function parameters, as
 SPEC §4.8 requires.

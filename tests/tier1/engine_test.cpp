@@ -381,6 +381,78 @@ TEST_CASE("AC-E1.5 (T1-12) coarse 31 at note 84 aliases to 49096 - f in Mk I and
   CHECK(left < -80.0);
 }
 
+TEST_CASE("AC-E1.6 Mk I oversampling removes the aliases of high bright notes, also under pitch bend", "[tier1][alias]") {
+  // E.PIANO on C7 at velocity 127: strongest line away from the partials, relative to the strongest partial.
+  const size_t n = 32768;
+  sysex::Voice sv;
+  sysex::unpackVoice(sysex::defaultBankPacked() + 128, sv);
+  Voice v(156);
+  sysex::effectiveVoice(sv.raw, v.data());
+  v[155] = 0x3F;
+  for (int op = 1; op <= 6; ++op) {
+    for (int i = 0; i < 7; ++i) opp(v, op, P::kOpR1 + i) = 99;
+    opp(v, op, P::kOpFine) = 0;
+    opp(v, op, P::kOpDetune) = 7;
+  }
+  for (int i = 130; i < 134; ++i) v[size_t(i)] = 50;
+  v[139] = v[140] = 0;
+  auto worst = [&](bool dac, bool os, int note, int bend) {
+    Engine e;
+    e.setMode(EngineMode::MkI, dac, false, os);
+    e.setVoice(v.data());
+    e.pitchBend(bend);
+    e.noteOn(note, 127);
+    renderBlocks(e, 80);
+    const auto mag = spectrum(renderBlocks(e, int(n) / kBlock).out.data(), n);
+    const double f0 = 220.0 * std::pow(2.0, (note - 69 + 2.0 * (bend - 8192) / 8192.0) / 12.0), bin = kInternalRate / double(n);
+    double top = 0, off = 0;
+    for (size_t i = size_t(20.0 / bin); double(i) * bin < 16000.0; ++i) {
+      const double fr = double(i) * bin;
+      top = std::max(top, mag[i]);
+      if (std::fabs(fr - std::round(fr / f0) * f0) > 60.0) off = std::max(off, mag[i]);
+    }
+    return db(off / top);
+  };
+  for (bool dac : {false, true})
+    for (int note : {84, 96})
+      for (int bend : {8192, 8192 + 1638}) {
+        const double plain = worst(dac, false, note, bend), clean = worst(dac, true, note, bend);
+        INFO("dac " << dac << " note " << note << " bend " << bend << ": " << plain << " -> " << clean << " dB");
+        CHECK(clean < -70.0);
+        CHECK(clean < plain - 20.0);
+      }
+}
+
+TEST_CASE("AC-E1.6 switching Mk I oversampling keeps notes sounding without a step", "[tier1][alias]") {
+  for (bool dac : {false, true}) {
+    Engine a, b;  // b switches, a does not
+    for (Engine* e : {&a, &b}) {
+      e->setMode(EngineMode::MkI, dac, false);
+      e->setVoice(testVoice().data());
+      e->noteOn(60, 100);
+      renderBlocks(*e, 20);
+    }
+    double peak = 0, step = 0, stepB = 0;
+    float lastA = 0, lastB = 0;
+    for (int k = 0; k < 40; ++k) {
+      b.setMode(EngineMode::MkI, dac, false, (k / 4) % 2 == 1);
+      const auto x = renderBlocks(a, 1).out, y = renderBlocks(b, 1).out;
+      for (size_t i = 0; i < x.size(); ++i) {
+        peak = std::max(peak, double(std::fabs(x[i])));
+        if (k > 0 || i > 0) {
+          step = std::max(step, double(std::fabs(x[i] - lastA)));
+          stepB = std::max(stepB, double(std::fabs(y[i] - lastB)));
+        }
+        lastA = x[i];
+        lastB = y[i];
+      }
+    }
+    INFO("dac " << dac << " peak " << peak << " step " << step << " while switching " << stepB);
+    CHECK(b.activeVoices() == 1);
+    CHECK(stepB < 4.0 * step);
+  }
+}
+
 TEST_CASE("AC-E1.5 Modern keeps high bright notes free of aliases, also under pitch bend", "[tier1][alias]") {
   const size_t n = 32768;
   for (int slot : {2, 7}) {  // E.PIANO, MARIMBA

@@ -13,7 +13,8 @@ constexpr size_t kVoiceRecord = sysex::kVoiceBytes + sysex::kPackedVoiceBytes + 
 constexpr size_t kPrefix = sysex::kPackedBankBytes + 3 + kCrtNameMax + sysex::kPackedBankBytes +
                            kVoiceRecord + 1 + kVoiceRecord + kVoiceRecord + 2 + kFunctionCount;
 constexpr size_t kRest = 1 + kGlobalCount + kSettingCount;
-constexpr size_t kBlobV1 = kHeaderBytes + kPrefix + kRest + 4;
+constexpr size_t kBlob = kHeaderBytes + kPrefix + kRest + 4;
+constexpr size_t kBlobV1 = kBlob - size_t(kSettingCount - kSettingCountV1);
 
 struct Writer {
   uint8_t* p;
@@ -74,7 +75,7 @@ void readPrefix(Reader& r, Persist& s) {
   }
 }
 
-void readRest(Reader& r, Persist& s) {
+void readRest(Reader& r, Persist& s, int settingCount) {
   s.selMem = bit(r.u8());
   uint8_t g[kGlobalCount];
   r.bytes(g, kGlobalCount);
@@ -85,8 +86,8 @@ void readRest(Reader& r, Persist& s) {
   s.globals[4] = bit(g[4]);              // protect INT
   s.globals[5] = bit(g[5]);              // protect CRT
   s.globals[6] = clampU8(g[6], 0, 127);  // volume
-  uint8_t t[kSettingCount];
-  r.bytes(t, kSettingCount);
+  uint8_t t[kSettingCount] = {};
+  r.bytes(t, size_t(settingCount));
   for (int i = 0; i < kSettingCount; ++i) s.settings[i] = bit(t[i]);
   // Zoom: 0 = fit, else 50..200 in steps of 10.
   int z = t[5];
@@ -102,10 +103,11 @@ void readRest(Reader& r, Persist& s) {
 
 size_t prefixBytes() { return kPrefix; }
 size_t restBytes() { return kRest; }
+size_t blobBytes() { return kBlob; }
 size_t blobBytesV1() { return kBlobV1; }
 
 size_t write(const Persist& s, uint8_t* dst, size_t cap) {
-  if (!dst || cap < kBlobV1) return 0;
+  if (!dst || cap < kBlob) return 0;
   Writer w{dst};
   w.bytes("VSX7", 4);
   w.u8(uint8_t(kVersion & 0xFF));
@@ -144,7 +146,8 @@ ReadResult validate(const uint8_t* d, size_t len) {
   if (std::memcmp(d, "VSX7", 4) != 0) return ReadResult::Reset;
   if (sysex::crc32(d, len - 4) != readU32(d + len - 4)) return ReadResult::Reset;
   const unsigned version = unsigned(d[4]) | (unsigned(d[5]) << 8);
-  if (version == kVersion) return len == kBlobV1 ? ReadResult::Ok : ReadResult::Reset;
+  if (version == kVersion) return len == kBlob ? ReadResult::Ok : ReadResult::Reset;
+  if (version == 1) return len == kBlobV1 ? ReadResult::Ok : ReadResult::Reset;
   if (version > kVersion) return len >= kHeaderBytes + kPrefix + 4 ? ReadResult::Newer : ReadResult::Reset;
   return ReadResult::Reset;  // unknown older version
 }
@@ -154,7 +157,7 @@ ReadResult read(const uint8_t* d, size_t len, Persist& out) {
   if (v == ReadResult::Reset || v == ReadResult::Empty) return v;
   Reader r{d, kHeaderBytes};
   readPrefix(r, out);
-  if (v == ReadResult::Ok) readRest(r, out);
+  if (v == ReadResult::Ok) readRest(r, out, len == kBlobV1 ? kSettingCountV1 : kSettingCount);
   return v;
 }
 
